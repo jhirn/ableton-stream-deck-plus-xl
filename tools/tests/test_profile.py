@@ -48,7 +48,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(k["1,0"], ("track-edit", {"fn": "color-menu"}))
         self.assertEqual(k["2,0"], ("track-edit", {"fn": "rename-menu"}))
         self.assertEqual(k["1,1"], ("transport", {"fn": "freeze"}))
-        self.assertEqual(k["5,0"], ("transport", {"fn": "back-to-arranger"}))
+        self.assertEqual(k["6,1"], ("transport", {"fn": "back-to-arranger"}))
         self.assertEqual(k["0,0"], ("track", {"fn": "monitor", "track": "selected"}))
 
     def test_main(self):
@@ -68,9 +68,10 @@ class Pages(unittest.TestCase):
         self.assertIn(f"{{ track: {pages.TRACK - 1}, color: {pages.COLOR - 1}, rename: {pages.RENAME - 1} }}", src)
 
     def test_transport_in_the_same_place(self):
-        for page in (pages.MIXER, pages.TRACK, pages.RETURNS):
+        top, side = ("4,0", "5,0", "6,0"), ("6,0", "6,1", "6,2")
+        for page, spots in ((pages.MAIN, top), (pages.TRACK, top), (pages.MIXER, side), (pages.RETURNS, side)):
             k = what(pages.build(page))
-            self.assertEqual([k[f"6,{r}"][1]["fn"] for r in range(3)], ["play", "stop", "record"])
+            self.assertEqual([k[p][1]["fn"] for p in spots], ["play", "stop", "record"])
 
     def test_track_key_switches_to_device_and_back(self):
         to = lambda page: acts(pages.build(page))["8,1"]["Actions"][0]["Actions"][0]["Settings"]["PageIndex"]

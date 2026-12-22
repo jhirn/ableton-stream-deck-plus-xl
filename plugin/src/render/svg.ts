@@ -62,7 +62,7 @@ export interface KeyModel {
   /** Fill when lit (default: the theme's "on" colour). */
   accent?: string;
   lit?: boolean;
-  /** A raised, shaded button with a larger icon: Play, Stop and Record, to find them without reading. */
+  /** A raised button with a coloured face and a larger icon: Play, Stop and Record, to find them without reading. */
   raised?: boolean;
   /** Colour of the icon or text while not lit (e.g. the red Record dot). */
   tint?: string;
@@ -72,17 +72,22 @@ export interface KeyModel {
   blank?: boolean;
 }
 
-/** A button standing out of the key: light from above, a darker lower edge; pressed in while lit. Flat otherwise. */
-function raised(bg: string, lit: boolean): string[] {
-  const y = lit ? 9 : 5, face = `x="6" y="${y}" width="132" rx="20" height="${lit ? 128 : 126}"`;
+/** A button standing out of the key, its face in `color`: deep while off, bright and pressed in with a glowing rim while
+ *  lit. Light comes from above, the lower edge is dark. */
+function raised(color: string, lit: boolean): string[] {
+  const y = lit ? 10 : 5, face = `x="7" y="${y}" width="130" rx="22" height="124"`;
   const stop = (at: number, c: string, o: number) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`;
   return [
     `<defs><linearGradient id="r" x1="0" y1="0" x2="0" y2="1">${lit
-      ? stop(0, "#000000", 0.18) + stop(1, "#000000", 0)
-      : stop(0, "#ffffff", 0.2) + stop(1, "#ffffff", 0.03)}</linearGradient></defs>`,
+      ? stop(0, "#ffffff", 0.3) + stop(1, "#ffffff", 0)
+      : stop(0, "#ffffff", 0.22) + stop(0.5, "#ffffff", 0.05) + stop(1, "#000000", 0.2)}</linearGradient></defs>`,
     `<rect width="144" height="144" fill="#000000"/>`,
-    `<rect x="6" y="13" width="132" height="126" rx="20" fill="${bg}"/><rect x="6" y="13" width="132" height="126" rx="20" fill="#000000" fill-opacity="0.5"/>`,
-    `<rect ${face} fill="${bg}"/><rect ${face} fill="url(#r)"/>`,
+    lit ? `<rect x="1" y="4" width="142" height="136" rx="27" fill="${color}" fill-opacity="0.4"/>`
+      : `<rect x="7" y="15" width="130" height="124" rx="22" fill="${color}" fill-opacity="0.22"/>`,
+    `<rect ${face} fill="${lit ? color : COLORS.inset}"/>`,
+    lit ? "" : `<rect ${face} fill="${color}" fill-opacity="0.3"/>`,
+    `<rect ${face} fill="url(#r)"/>`,
+    `<rect x="9" y="${y + 2}" width="126" height="120" rx="20" fill="none" stroke="${lit ? "#ffffff" : color}" stroke-opacity="${lit ? 0.55 : 0.85}" stroke-width="4"/>`,
   ];
 }
 
@@ -92,14 +97,14 @@ export function keySvg(m: KeyModel): string {
   const ink = m.dim ? COLORS.dim : m.lit ? inkOn(bg) : COLORS.text;
   const soft = m.lit ? ink : COLORS.dim;
   const main = m.dim || m.lit ? ink : m.tint ?? ink;
-  const p = m.raised ? raised(bg, !!m.lit) : [`<rect width="144" height="144" fill="${bg}"/>`];
+  const p = m.raised ? raised(m.dim ? COLORS.dim : m.lit ? bg : m.tint ?? COLORS.text, !!m.lit) : [`<rect width="144" height="144" fill="${bg}"/>`];
   if (m.heading) p.push(text(m.heading, 72, 26, 16, soft, "middle"));
   const small = (s: string, y: number, c: string) => {
     const size = fitSize(s, 132, 17, 14);
     p.push(text(ellipsize(s, 132, size), 72, y, size, c, "middle"));
   };
   if (m.glyph) {
-    p.push(glyph(m.glyph, main, bg, 72, m.heading ? 80 : m.title || m.label ? 60 : 72, m.raised ? 1.45 : 1));
+    p.push(glyph(m.glyph, main, bg, 72, m.heading ? 80 : m.title || m.label ? 60 : m.raised ? (m.lit ? 72 : 67) : 72, m.raised ? 1.75 : 1));
     if (m.title) small(m.title, 122, ink);
     else if (m.label) small(m.label, 122, soft);
   } else if (m.title) {

@@ -39,17 +39,19 @@ def undo_redo():
     return {(7, 3): command("undo", long="undo-history"), (8, 3): transport("redo")}
 
 
-def transport_keys():
-    """Play, Stop, Record: the same place on every page that has them besides Main."""
-    return {(6, 0): transport("play"), (6, 1): transport("stop"), (6, 2): transport("record")}
+def transport_keys(top=False):
+    """Play, Stop, Record: keys 5-7 of the top row on Main and Track; down column 7 where tracks fill the top row."""
+    spots = [(4, 0), (5, 0), (6, 0)] if top else [(6, 0), (6, 1), (6, 2)]
+    return dict(zip(spots, map(transport, ("play", "stop", "record"))))
 
 
 def main_page():
     rows = [["link", "metronome"],
-            ["play", "stop", "record", "session-record", "loop", "punch-in", "punch-out"],
+            [None, None, None, "session-record", "loop", "punch-in", "punch-out"],
             ["draw-mode", "midi-keyboard", "overdub", "follow", None, "automation-arm", "re-enable-automation"],
             [None, None, "capture"]]
     keys = {(c, r): transport(fn) for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}
+    keys.update(transport_keys(top=True))
     dials = [song_dial("track"), mixer_dial("selected"), song_dial("position"), song_dial("loop"), song_dial("zoom"),
              meter_dial("m")]
     return keys, {(i, 0): d for i, d in enumerate(dials)}
@@ -74,8 +76,8 @@ def returns_page():
 def track_page():
     keys = {(0, r): track(fn, "selected") for r, fn in enumerate(("monitor", "arm", "mute", "solo"))}
     keys.update({(1, 0): track_edit("color-menu"), (2, 0): track_edit("rename-menu"),
-                 (5, 0): transport("back-to-arranger"),                       # lit while clips override the Arrangement
-                 (1, 1): transport("freeze"), (1, 3): transport("duplicate-track"), **transport_keys()})
+                 (6, 1): transport("back-to-arranger"),                       # lit while clips override the Arrangement
+                 (1, 1): transport("freeze"), (1, 3): transport("duplicate-track"), **transport_keys(top=True)})
     dials = [song_dial("track"), *(mixer_dial("selected", c) for c in ("volume", "send:0", "send:1", "panning")),
              song_dial("device")]
     return keys, {(i, 0): d for i, d in enumerate(dials)}
