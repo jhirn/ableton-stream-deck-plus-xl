@@ -125,5 +125,7 @@ inside Live. Only `manager.py`, `osc_server.py`, `pythonosc/` and `__init__.py` 
 |---|---|
 | `/live/ext/song/start_listen/timeline` | start point, end of content, then name and time of each locator |
 | `/live/ext/song/start_point/step kind n` | `grid` (as shown at the current zoom), `bar`, `beat` or `marker` steps (these scroll the Arrangement to the locator); never starts or moves playback |
+| `/live/ext/song/start_point/here` | start point at the playhead |
+| `/live/ext/song/marker/rename time name`, `/live/ext/song/marker/delete time` | rename the locator at that time, or delete it (only while stopped on it) |
 | `/live/ext/song/marker/toggle` | new locator at the playhead, or delete the one it is stopped on (while playing: only adds, on the visible grid) |
 | `/live/ext/track/start_listen/meters ref` | left and right level, then 1; or the MIDI level twice, then 0, on a track without audio out |
