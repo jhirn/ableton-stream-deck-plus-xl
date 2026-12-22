@@ -105,7 +105,7 @@ class StartPoint(Base):
 
     def step(self, kind, n):
         self.osc.call("/live/ext/song/start_point/step", kind, n)
-        return self.h.marker["at"]
+        return self.song.current_song_time
 
     def test_bars_beats_and_the_ends(self):
         self.song.current_song_time = 5.0
@@ -154,6 +154,32 @@ class StartPoint(Base):
         self.assertEqual(m["at"], 20.0)
         self.osc.call("/live/ext/song/start_point/here")
         self.assertEqual((m["at"], s.current_song_time), (27.4, 27.4))
+
+    def test_the_playhead_moves_without_the_start(self):
+        s, m = self.song, self.h.marker
+        s.current_song_time = 20.0                    # clicked in Live: both
+        self.assertEqual((self.step("bar", 2), m["at"]), (28.0, 20.0))
+        self.osc.call("/live/ext/song/play")
+        self.assertEqual((s.is_playing, s.current_song_time), (True, 20.0), "Play goes back to the start")
+
+    def test_start_here_then_play_from_there(self):
+        s, m = self.song, self.h.marker
+        self.step("bar", 3)
+        self.osc.call("/live/ext/song/start_point/here")
+        self.assertEqual(m["at"], 12.0)
+        self.step("bar", 1)
+        self.osc.call("/live/ext/song/play")
+        self.assertEqual(s.current_song_time, 12.0)
+
+    def test_playing_the_playhead_jumps_and_the_start_stays(self):
+        s, m = self.song, self.h.marker
+        s.current_song_time, s.is_playing = 8.0, True
+        s.current_song_time = 20.3
+        self.assertEqual((self.step("bar", 1), m["at"]), (24.0, 8.0))
+        s.current_song_time, self.h.arr["set"] = 24.2, 0.0     # playback ran on past the line
+        self.assertEqual((self.step("bar", -1), m["at"]), (20.0, 8.0))
+        s.record_mode, self.h.arr["set"] = True, 0.0
+        self.assertEqual(self.step("bar", 1), 20.0, "never while recording")
 
     def test_start_set_while_playing_waits_for_the_stop(self):
         s, m = self.song, self.h.marker
@@ -264,7 +290,7 @@ class VisibleGrid(Base):
             for _ in range(5):
                 self.m.run_scheduled()
             self.go("grid", -1)
-            self.assertEqual((self.h.marker["at"], self.song.current_song_time), (32.0 + 2 * grid,) * 2)
+            self.assertEqual((self.h.marker["at"], self.song.current_song_time), (32.0, 32.0 + 2 * grid))
             self.assertEqual((self.steps, self.left), (steps, 0.0), "zoom and view stay as they are")
 
     def test_markers_scroll_with_lives_own_jump(self):
@@ -277,7 +303,7 @@ class VisibleGrid(Base):
         self.assertEqual((song.current_song_time, jumps), (24.0, [40.0]))
         song.is_playing, self.h.arr["set"] = True, 0.0
         self.go("marker", 1)
-        self.assertEqual((self.h.marker["at"], song.current_song_time, jumps), (40.0, 24.0, [40.0]))
+        self.assertEqual((self.h.marker["at"], song.current_song_time, jumps), (30.0, 40.0, [40.0]))
         self.assertEqual((self.steps, self.left), (5, 0.0))
 
 

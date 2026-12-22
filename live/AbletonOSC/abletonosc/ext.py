@@ -89,7 +89,7 @@ class ExtHandler(AbletonOSCHandler):
         self.track_listens = {}          # group -> (prop, params): re-resolved when tracks move
         self.last_ping = None            # client lease: listeners are dropped when the client stops pinging
         self.alive = True
-        self.marker = {"at": 0.0, "playing": False, "stopped": 0.0, "later": None}     # follow_start
+        self.marker = {"at": 0.0, "live": 0.0, "playing": False, "stopped": 0.0, "later": None}     # follow_start
         self.arr = {"at": 0.0, "set": 0.0,                                   # where
                     "grid": None, "moved": 0.0, "probing": False, "pending": 0}      # grid_step
         self.bank_index = 0
@@ -389,17 +389,22 @@ class ExtHandler(AbletonOSCHandler):
     # but can't read the marker. (song.start_time and start_playing() are the loop's start, also with Loop off.)
     # Measured in 12.4: stopped, setting the position takes the marker along, also to the position it already has;
     # playing and stopping leave the marker where playback began. So we know the marker by following the position
-    # while stopped. While playing it can't be moved without moving playback: that waits for the stop.
+    # while stopped. While playing, moving the position leaves the marker alone.
+    # The start point ("at") is ours: the playhead moves without it, and Play on the deck goes back to it. Live can't do
+    # that while stopped, so its own marker ("live", where Space starts) goes with the playhead. A click in Live moves both.
     # -----------------------------------------------------------------------------------------
     SETTLE = 0.3                                         # positions arriving this soon after a stop are the stop's own
 
     def follow_start(self):
         s, m = self.song, self.marker
-        m.update(at=float(s.current_song_time), playing=bool(s.is_playing), later=None)
+        m.update(at=float(s.current_song_time), live=float(s.current_song_time), playing=bool(s.is_playing), later=None)
 
         def moved():
             if not self.song.is_playing and not m["playing"] and time.time() - m["stopped"] > self.SETTLE:
-                self.start_is(self.song.current_song_time)
+                at, arr = self.song.current_song_time, self.arr
+                m["live"] = at
+                if not (arr["probing"] or (time.time() - arr["set"] < 0.5 and abs(at - arr["at"]) < 1e-3)):
+                    self.start_is(at)                    # moved in Live, not by our dial
 
         def played():
             was, m["playing"] = m["playing"], bool(self.song.is_playing)
@@ -413,7 +418,7 @@ class ExtHandler(AbletonOSCHandler):
     def apply_later(self):
         at, self.marker["later"] = self.marker["later"], None
         if at is not None and self.alive and not self.song.is_playing:
-            self.song.current_song_time = at
+            self.move_playhead(at)
             self.start_is(at)
 
     def start_is(self, at):
@@ -423,12 +428,19 @@ class ExtHandler(AbletonOSCHandler):
                 self.push_timeline()
 
     def start_here(self):
-        """The start marker to the playhead."""
-        self.set_start_point(self.song.current_song_time)
+        """The start point to the playhead. While playing, Live's own marker follows at the stop."""
+        at = self.where()
+        if self.song.is_playing:
+            self.marker["later"] = at
+        else:
+            self.move_playhead(at)
+        self.start_is(at)
 
     def play(self):
-        """From the start marker, like Space. Without anything to start from in the Arrangement: Live's plain Play."""
+        """From the start point, wherever the playhead is. Without anything to start from in the Arrangement: Live's plain Play."""
         m, asked = self.marker, time.time()
+        if not self.song.is_playing and abs(m["live"] - m["at"]) > 1e-6:
+            self.move_playhead(m["at"])                  # play_selection in the same call starts from there
         self.song.play_selection()
 
         def check():
@@ -456,24 +468,24 @@ class ExtHandler(AbletonOSCHandler):
         self.subs.add("timeline", self.song, "cue_points", rebind)
         rebind()
 
-    def where(self):
-        """Where to step from: the playhead, or while playing the start marker. Live only applies a new position after
+    def where(self, back=0.0):
+        """Where to step from: the playhead. Playback runs on between two turns, so going back while playing starts
+        `back` beats earlier, or it would keep landing on the line just passed. Live only applies a new position after
         the call returns, so while we are moving it, our own last target counts: otherwise fast turns start from the
         old place again."""
         s, arr = self.song, self.arr
         if arr["probing"] or time.time() - arr["set"] < 0.15:
             return arr["at"]
-        return self.marker["at"] if s.is_playing else s.current_song_time
+        return s.current_song_time - (back if s.is_playing else 0.0)
 
-    def set_start_point(self, beats):
+    def move_playhead(self, beats):
+        """Stopped or playing (playback jumps there). The start point stays."""
         s = self.song
         beats = float(U.clamp(beats, 0.0, s.song_length))
         self.arr.update(at=beats, set=time.time())
-        if s.is_playing:
-            self.marker["later"] = beats
-        else:
-            s.current_song_time = beats
-        self.start_is(beats)
+        if not s.is_playing:
+            self.marker["live"] = beats
+        s.current_song_time = beats
 
     # What Live's API can do in the Arrangement (measured in 12.4): CuePoint.jump scrolls to the locator at the same
     # zoom and takes the insert marker along. Nothing else scrolls: scroll_view moves the position by one line of the
@@ -519,7 +531,8 @@ class ExtHandler(AbletonOSCHandler):
                 self.read_grid()
             return
         arr["moved"] = now
-        self.set_start_point(U.step_grid(self.where(), arr["grid"] or 4.0 / s.signature_denominator, n))
+        grid = arr["grid"] or 4.0 / s.signature_denominator
+        self.move_playhead(U.step_grid(self.where(grid / 2 if n < 0 else 0.0), grid, n))
 
     def take_pending(self):
         n = self.arr["pending"]
@@ -527,7 +540,7 @@ class ExtHandler(AbletonOSCHandler):
         if n and self.alive:
             s = self.song
             at = U.step_grid(self.arr["at"], self.arr["grid"] or 4.0 / s.signature_denominator, n)
-            self.set_start_point(at)
+            self.move_playhead(at)
 
     # Live's set_or_delete_cue deletes a locator that is exactly at the position; otherwise it adds one on the nearest
     # line of the visible grid, or deletes the locator already on that line. Zooming in for the length of the call
@@ -573,21 +586,24 @@ class ExtHandler(AbletonOSCHandler):
             self.toggle_marker()
 
     def start_point_step(self, p):
-        """params: 'grid' | 'bar' | 'beat' | 'marker', steps. Grid: see grid_step. Bars and beats land on the grid;
+        """Moves the playhead; not while recording. params: 'grid' | 'bar' | 'beat' | 'marker', steps. Grid: see grid_step. Bars and beats land on the grid;
         markers are the locators plus the start of the song and both ends of the loop."""
         kind, n, s = str(p[0]), int(p[1]), self.song
         beat = 4.0 / s.signature_denominator
+        if s.is_playing and s.record_mode:
+            return
         if kind == "grid":
             self.grid_step(n)
         elif kind == "marker":
             stops = [0.0, s.loop_start, s.loop_start + s.loop_length] + [c.time for c in s.cue_points]
-            at = U.step_stops(self.where(), stops, n)
-            self.set_start_point(at)
+            at = U.step_stops(self.where(beat if n < 0 else 0.0), stops, n)
+            self.move_playhead(at)
             cue = self.cue_at(at)
-            if cue and not s.is_playing:              # playing, a jump would move playback
+            if cue and not s.is_playing:              # playing, Live would wait for the next bar
                 cue.jump()
         else:
-            self.set_start_point(U.step_grid(self.where(), beat * (s.signature_numerator if kind == "bar" else 1), n))
+            step = beat * (s.signature_numerator if kind == "bar" else 1)
+            self.move_playhead(U.step_grid(self.where(step / 2 if n < 0 else 0.0), step, n))
 
     # -----------------------------------------------------------------------------------------
     # Selected track

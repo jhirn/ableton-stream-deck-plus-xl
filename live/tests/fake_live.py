@@ -66,7 +66,7 @@ class Track(Observable):
 class Song(Observable):
     def __init__(self, names):
         super().__init__(tracks=[Track(n) for n in names], return_tracks=[Track("A-Reverb")], cue_points=[],
-                         start_time=0.0, current_song_time=0.0, is_playing=False, last_event_time=64.0, song_length=128.0,
+                         start_time=0.0, current_song_time=0.0, is_playing=False, record_mode=False, last_event_time=64.0, song_length=128.0,
                          loop_start=8.0, loop_length=16.0, signature_numerator=4, signature_denominator=4)
         object.__setattr__(self, "master_track", Track("Main", master=True))
         object.__setattr__(self, "view", Observable(selected_track=self.tracks[0]))

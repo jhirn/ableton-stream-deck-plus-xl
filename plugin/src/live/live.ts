@@ -239,18 +239,18 @@ export class Live {
     this.osc.send(`/live/ext/track/set/${prop}`, ref, ...extra, { type: "f", value });
   }
 
-  /** Move where Play begins: by the grid the Arrangement shows, by bars, or from locator to locator. Never starts
-   *  or moves playback. */
+  /** Move the playhead: by the grid the Arrangement shows, by bars, or from locator to locator. The start point
+   *  stays; playback goes on from the new place. */
   stepStart(kind: "grid" | "bar" | "marker", steps: number): void {
     this.osc.send("/live/ext/song/start_point/step", kind, steps);
   }
 
-  /** Move the start marker to the playhead (while playing: Play begins there next time). */
+  /** Move the start point to the playhead: Play begins there from now on. */
   startHere(): void {
     this.osc.send("/live/ext/song/start_point/here");
   }
 
-  /** Play from the start marker, like Live's Space key. */
+  /** Play from the start point, wherever the playhead is. */
   play(): void {
     this.osc.send("/live/ext/song/play");
   }

@@ -102,7 +102,9 @@ when those aren't available, parameters are grouped in eights.
 - **Rack macro panel:** the API can't show or hide a Rack's macro panel. The rack-aware key shows/hides the Rack's
   chain list (`is_showing_chain_devices`) instead and puts the macros on the parameter dials.
 - **Wrap in Rack (Group):** no API; the key sends ⌘G.
-- **Arrangement start marker:** the API can move it but not read it, so the extension keeps track of it.
+- **Arrangement start marker:** the API can move it but not read it, so the extension keeps
+  its own start point. Live also moves its marker along with a stopped playhead: Play on the deck (`song/play`) goes back to
+  the start point, but Space in Live starts at the playhead.
 - **Menu-only commands:** Freeze/Unfreeze and Flatten have no API and no default shortcut; the plugin clicks Live's
   menu items through System Events (English menus). Computer MIDI Keyboard's state is read from its menu checkmark.
   Undo History and Take Lanes use their shortcuts.
@@ -124,7 +126,7 @@ inside Live. Only `manager.py`, `osc_server.py`, `pythonosc/` and `__init__.py` 
 | Address | |
 |---|---|
 | `/live/ext/song/start_listen/timeline` | start point, end of content, then name and time of each locator |
-| `/live/ext/song/start_point/step kind n` | `grid` (as shown at the current zoom), `bar`, `beat` or `marker` steps (these scroll the Arrangement to the locator); never starts or moves playback |
+| `/live/ext/song/start_point/step kind n` | `grid` (as shown at the current zoom), `bar`, `beat` or `marker` steps (these scroll the Arrangement to the locator); moves the playhead, not the start point; ignored while recording |
 | `/live/ext/song/start_point/here` | start point at the playhead |
 | `/live/ext/song/marker/rename time name`, `/live/ext/song/marker/delete time` | rename the locator at that time, or delete it (only while stopped on it) |
 | `/live/ext/song/marker/toggle` | new locator at the playhead, or delete the one it is stopped on (while playing: only adds, on the visible grid) |

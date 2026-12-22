@@ -96,5 +96,5 @@ def build(docs, inventory, layer_id, native_only=False):
     items = usable(inventory, native_only)
     for mode, page in HOSTS.items():
         layer = f.insert(mode, items)
-        docs[page]["Controllers"][0]["Actions"]["%d,%d" % INSERT_AT] = folder(layer, {"glyph": "insert", "title": "Insert"})
+        docs[page]["Controllers"][0]["Actions"]["%d,%d" % INSERT_AT] = folder(layer, {"glyph": "insert", "title": "Insert Device"})
     return f.layers
