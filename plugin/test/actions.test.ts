@@ -81,7 +81,8 @@ test("song dial: playhead scrubs by the visible grid and never plays; press = ma
   assert.equal(m.value, "2.1.1");
   assert.equal(m.owner, "Verse");
   assert.deepEqual(m.timeline.markers, [4, 32]);
-  assert.equal(m.aside, "Start 2");
+  assert.equal(m.title, "Marker");
+  assert.equal(m.aside, "2.1.1");
   d.gesture(c, "long");
   assert.deepEqual(last(), ["/live/ext/song/start_point/here"]);
   push("/live/song/get/tempo", [f(120)]);
