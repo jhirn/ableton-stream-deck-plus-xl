@@ -1,0 +1,357 @@
+/**
+ * Key and dial graphics as SVG data URLs, in the look of Live's own controls: flat surfaces in the theme's
+ * colours, a control filled with the theme's "on" colour when active, thin icons, small regular text.
+ * Keys are 144×144, touch-strip segments 200×100.
+ *
+ * Models name colours by role (COLORS.on …); roles become the current theme's colours when the SVG is finished,
+ * so a theme change only needs a redraw.
+ */
+import { peakLabel, type MeterSnapshot } from "../logic/meter.js";
+import { luminance } from "../logic/palette.js";
+import { glyph, type Glyph } from "./glyphs.js";
+import { MINUS_12, VOLUME_TICKS, ZERO_DB, type Tick } from "../logic/scale.js";
+import { ellipsize, fitSize, text, textWidth, wrap } from "./text.js";
+import { DEFAULT_THEME, type Role, type Theme } from "./theme.js";
+
+export { esc, fitSize, textWidth, wrap } from "./text.js";
+export type { Glyph } from "./glyphs.js";
+
+const MARK = "\u0001";
+const role = (r: Role) => `${MARK}${r}${MARK}`;
+/** Colour roles (see theme.ts). Usable wherever a "#rrggbb" is. */
+export const COLORS = {
+  bg: role("bg"), inset: role("inset"), line: role("line"), text: role("text"), dim: role("dim"), ink: role("ink"),
+  on: role("on"), alt: role("alt"), play: role("play"), rec: role("rec"), solo: role("solo"), alert: role("alert"),
+  range: role("range"), freeze: role("freeze"),
+  meterLow: role("meterLow"), meterMid: role("meterMid"), meterHigh: role("meterHigh"),
+} as const;
+
+let theme: Theme = DEFAULT_THEME;
+export function setTheme(t: Theme): void {
+  theme = t;
+}
+
+const resolve = (s: string): string => s.replace(/\u0001(\w+)\u0001/g, (_, r) => theme[r as Role]);
+
+/** The theme's dark ink or light text, whichever reads better on `fill`. */
+function inkOn(fill: string): string {
+  const lum = (c: string) => luminance(parseInt(resolve(c).slice(1), 16));
+  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const l = lum(fill);
+  return contrast(l, lum(COLORS.ink)) >= contrast(l, lum(COLORS.text)) ? COLORS.ink : COLORS.text;
+}
+
+export function dataUrl(svg: string): string {
+  return `data:image/svg+xml;charset=utf8,${encodeURIComponent(svg)}`;
+}
+
+const doc = (w: number, h: number, parts: string[]) =>
+  resolve(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${parts.join("")}</svg>`);
+
+// ---------------------------------------------------------------------------------------------
+// Keys
+// ---------------------------------------------------------------------------------------------
+export interface KeyModel {
+  glyph?: Glyph;
+  /** Without an icon: the key's text. With one: a small caption under it. */
+  title?: string;
+  /** What the key controls, very small at the top, when its text alone doesn't say. */
+  heading?: string;
+  /** Second line (state, range, maker). */
+  label?: string;
+  /** Fill when lit (default: the theme's "on" colour). */
+  accent?: string;
+  lit?: boolean;
+  /** A raised, shaded button with a larger icon: Play, Stop and Record, to find them without reading. */
+  raised?: boolean;
+  /** Colour of the icon or text while not lit (e.g. the red Record dot). */
+  tint?: string;
+  /** Unavailable (nothing selected / not connected). */
+  dim?: boolean;
+  /** Blank key (context hides it). */
+  blank?: boolean;
+}
+
+/** A button standing out of the key: light from above, a darker lower edge; pressed in while lit. Flat otherwise. */
+function raised(bg: string, lit: boolean): string[] {
+  const y = lit ? 9 : 5, face = `x="6" y="${y}" width="132" rx="20" height="${lit ? 128 : 126}"`;
+  const stop = (at: number, c: string, o: number) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`;
+  return [
+    `<defs><linearGradient id="r" x1="0" y1="0" x2="0" y2="1">${lit
+      ? stop(0, "#000000", 0.18) + stop(1, "#000000", 0)
+      : stop(0, "#ffffff", 0.2) + stop(1, "#ffffff", 0.03)}</linearGradient></defs>`,
+    `<rect width="144" height="144" fill="#000000"/>`,
+    `<rect x="6" y="13" width="132" height="126" rx="20" fill="${bg}"/><rect x="6" y="13" width="132" height="126" rx="20" fill="#000000" fill-opacity="0.5"/>`,
+    `<rect ${face} fill="${bg}"/><rect ${face} fill="url(#r)"/>`,
+  ];
+}
+
+export function keySvg(m: KeyModel): string {
+  if (m.blank) return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`]);
+  const bg = m.lit ? m.accent ?? COLORS.on : COLORS.bg;
+  const ink = m.dim ? COLORS.dim : m.lit ? inkOn(bg) : COLORS.text;
+  const soft = m.lit ? ink : COLORS.dim;
+  const main = m.dim || m.lit ? ink : m.tint ?? ink;
+  const p = m.raised ? raised(bg, !!m.lit) : [`<rect width="144" height="144" fill="${bg}"/>`];
+  if (m.heading) p.push(text(m.heading, 72, 26, 16, soft, "middle"));
+  const small = (s: string, y: number, c: string) => {
+    const size = fitSize(s, 132, 17, 14);
+    p.push(text(ellipsize(s, 132, size), 72, y, size, c, "middle"));
+  };
+  if (m.glyph) {
+    p.push(glyph(m.glyph, main, bg, 72, m.heading ? 80 : m.title || m.label ? 60 : 72, m.raised ? 1.45 : 1));
+    if (m.title) small(m.title, 122, ink);
+    else if (m.label) small(m.label, 122, soft);
+  } else if (m.title) {
+    const { lines, size } = wrap(m.title, 124, m.heading ? 27 : m.title.length <= 2 ? 34 : 22);
+    const lh = size * 1.2;
+    let y = (m.label ? 64 : m.heading ? 80 : 72) - (lines.length * lh) / 2 + size * 0.95;
+    for (const l of lines) {
+      p.push(text(l, 72, y, size, main, "middle"));
+      y += lh;
+    }
+    if (m.label) small(m.label, 126, soft);
+  } else if (m.label) {
+    small(m.label, 78, soft);
+  }
+  return doc(144, 144, p);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dials (touch-strip segments): each is a card on black, so neighbours never run together
+// ---------------------------------------------------------------------------------------------
+export interface DialModel {
+  /** What this dial controls ("Volume", parameter name). */
+  title: string;
+  /** Small icon before the title. */
+  icon?: Glyph;
+  /** Whose it is (track name, bank name) or its state. */
+  owner?: string;
+  /** Show `owner` as switched on. */
+  lit?: boolean;
+  value: string;
+  /** Second, smaller value on the right. */
+  aside?: string;
+  /** Track colour: a title bar with the track's name (`owner`), or without a name an edge in that colour. */
+  track?: string;
+  /** Colour of the value bar (default: the theme's range colour). */
+  accent?: string;
+  /** 0..1 position of the value. */
+  progress?: number;
+  /** Bipolar (pan): bar grows from the centre. */
+  bipolar?: boolean;
+  /** Output levels with peak hold, drawn with the fader handle over them. */
+  meter?: { level: [number, number]; hold: [number, number] };
+  /** Highest level since the last reset, instead of the title (Live's readout over its meters). */
+  peak?: { label: string; over: boolean };
+  /** Second line under the value. */
+  sub?: string;
+  /** Scale under the bar. */
+  ticks?: Tick[];
+  dim?: boolean;
+  /** Which control in a cycle is active. */
+  dots?: { count: number; index: number };
+  /** How to use it, small, at the bottom. */
+  hint?: string;
+  /** Setup instructions at the bottom. */
+  note?: string;
+  /** A complete SVG (meter views): replaces everything else. */
+  svg?: string;
+  /** Two-row display (Main/Cue): replaces value/progress. */
+  rows?: { label: string; value: string; progress: number; active: boolean }[];
+  /** Track picker: every track's colour, the selected one opened as a folder tab around its name. */
+  picker?: { colors: string[]; index: number; color: string; kind: string };
+  /** The Set as a line, in beats: loop, markers, start point, playhead. */
+  timeline?: { start: number; end: number; playhead?: number; loop: { start: number; end: number; on: boolean }; markers: number[] };
+}
+
+/** Card edges and the content column inside it. */
+const L = 4, T = 2, R = 196, B = 98, RAD = 6;
+const X0 = 15, W = 170;
+
+const card = (fill: string = COLORS.bg) => `<rect width="200" height="100" fill="#000"/>`
+  + `<rect x="${L}" y="${T}" width="${R - L}" height="${B - T}" rx="${RAD}" fill="${fill}"/>`;
+/** The card's top (title bar) or left edge in a track's colour. */
+const titleBar = (c: string) => `<path d="M${L} 23 V${T + RAD} a${RAD} ${RAD} 0 0 1 ${RAD} -${RAD} H${R - RAD} a${RAD} ${RAD} 0 0 1 ${RAD} ${RAD} V23 Z" fill="${c}"/>`;
+const edge = (c: string) => `<path d="M${L + 5} ${T} V${B} a${RAD} ${RAD} 0 0 1 -5 -${RAD} V${T + RAD} a${RAD} ${RAD} 0 0 1 5 -${RAD} Z" fill="${c}"/>`;
+
+function head(left: string, right: string, track?: string): string[] {
+  const c = track ? inkOn(track) : COLORS.dim;
+  const r = ellipsize(right, 96, 14);
+  return [card(), track ? titleBar(track) : "",
+    text(ellipsize(left, W - (r ? textWidth(r, 14) + 8 : 0), 14), X0, 18, 14, c), text(r, X0 + W, 18, 14, c, "end")];
+}
+
+const bar = (x: number, y: number, w: number, h: number, c: string) =>
+  `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0, w).toFixed(1)}" height="${h}" fill="${c}"/>`;
+/** Live's fader handle: a triangle pointing at the level, from below or above. */
+const handle = (v: number, y: number, down = false) => {
+  const x = (X0 + W * clamp01(v)).toFixed(1);
+  return `<path d="M${x} ${y} l6 ${down ? -9 : 9} h-12 Z" fill="${COLORS.text}"/>`;
+};
+/** A level as Live's meters draw it: each zone in its own colour, whatever the level. */
+function levelBar(x: number, y: number, w: number, h: number, v: number): string {
+  const zones: [number, number, string][] = [[0, MINUS_12, COLORS.meterLow], [MINUS_12, ZERO_DB, COLORS.meterMid], [ZERO_DB, 1, COLORS.meterHigh]];
+  return bar(x, y, w, h, COLORS.inset)
+    + zones.filter(([a]) => v > a).map(([a, b, c]) => bar(x + w * a, y, w * (Math.min(v, b) - a), h, c)).join("");
+}
+const levelColor = (v: number) => (v > ZERO_DB ? COLORS.meterHigh : v > MINUS_12 ? COLORS.meterMid : COLORS.meterLow);
+const holdLine = (x: number, y: number, w: number, h: number, v: number) =>
+  v > 0.01 ? bar(x + w * clamp01(v) - 1, y, 2.5, h, v > ZERO_DB ? COLORS.meterHigh : COLORS.text) : "";
+
+/** Live's peak readout: lit once the level went over 0 dB. */
+const pill = (x: number, y: number, label: string, over: boolean) => {
+  const w = Math.max(38, textWidth(label, 13) + 12);
+  return `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="16" rx="8" fill="${over ? COLORS.on : COLORS.inset}"/>`
+    + text(label, x + w / 2, y + 12.5, 13, over ? COLORS.ink : COLORS.text, "middle");
+};
+const peakPill = (x: number, y: number, db: number) => pill(x, y, peakLabel(db), db > 0);
+
+function scale(ticks: Tick[], y: number, x = X0, w = W): string {
+  return ticks.map((t) => {
+    const at = x + w * t.pos, c = t.major ? COLORS.text : COLORS.dim;
+    const anchor = t.pos <= 0 ? "start" : t.pos >= 1 ? "end" : "middle";
+    return bar(Math.min(x + w - 1.5, Math.max(x, at - 0.75)), y, 1.5, t.major ? 7 : t.label ? 5 : 3, c)
+      + (t.label ? text(t.label, at, y + 17, 11, c, anchor) : "");
+  }).join("");
+}
+
+/** Every track as a coloured tab; the selected one opens into the card that carries its name. */
+function pickerSvg(m: DialModel): string {
+  const { colors, index, color, kind } = m.picker!;
+  const open = 34, gap = 3, tab = 13, n = Math.min(colors.length, 11);
+  const first = Math.max(0, Math.min(colors.length - n, index - Math.floor(n / 2)));
+  const ink = inkOn(color), p = [`<rect width="200" height="100" fill="#000"/>`];
+  let x = L;
+  for (let i = first; i < first + n; i++) {
+    if (i === index) {
+      p.push(`<path d="M${x} 30 V${T + 5} a5 5 0 0 1 5 -5 h${open - 10} a5 5 0 0 1 5 5 V30 Z" fill="${color}"/>`,
+        text(String(i + 1), x + open / 2, 16, 13, ink, "middle"));
+      x += open + gap;
+    } else {
+      p.push(`<rect x="${x}" y="${T + 5}" width="${tab}" height="10" rx="2" fill="${colors[i]}"/>`);
+      x += tab + gap;
+    }
+  }
+  p.push(`<rect x="${L}" y="22" width="${R - L}" height="${B - 22}" rx="${RAD}" fill="${color}"/>`);
+  const size = fitSize(m.value, W, 27, 17);
+  p.push(text(ellipsize(m.value, W, size), X0, 58, size, ink), bar(X0, 69, W, 1.5, ink),
+    text(kind, X0, 87, 13, ink), text(`${index + 1} / ${colors.length}`, X0 + W, 87, 13, ink, "end"));
+  return doc(200, 100, p);
+}
+
+function timelineSvg(t: NonNullable<DialModel["timeline"]>, y: number): string {
+  const at = (b: number) => X0 + W * clamp01(b / t.end);
+  const x = at(t.start), c = t.loop.on ? COLORS.on : COLORS.dim;
+  return bar(X0, y, W, 4, COLORS.inset) + bar(at(t.loop.start), y, Math.max(3, at(t.loop.end) - at(t.loop.start)), 4, c)
+    + t.markers.map((b) => bar(at(b) - 0.75, y - 4, 1.5, 12, COLORS.dim)).join("")
+    + (t.playhead === undefined ? "" : bar(at(t.playhead) - 1, y - 6, 2, 16, COLORS.play))
+    + `<path d="M${x.toFixed(1)} ${y - 9} v14 l8 -7 Z" fill="${COLORS.text}"/>`;
+}
+
+export function dialSvg(m: DialModel): string {
+  if (m.svg) return m.svg;
+  if (m.picker && !m.note) return pickerSvg(m);
+  const fg = m.dim ? COLORS.dim : COLORS.text;
+  const p: string[] = [];
+  if (m.track) {
+    const named = !!m.owner, y = named ? 42 : 32;
+    p.push(...(named ? head(m.owner!, "", m.track) : [card(), edge(m.track)]));
+    p.push(m.peak ? pill(X0, y - 13, m.peak.label, m.peak.over) : text(m.title, X0, y, 15, COLORS.dim), text(m.value, X0 + W, y, fitSize(m.value, 104, named ? 19 : 23, 12), fg, "end"));
+  } else {
+    p.push(card());
+    const x = m.icon ? X0 + 20 : X0, r = ellipsize(m.owner ?? "", 84, 13), rw = r ? textWidth(r, 13) : 0;
+    if (m.icon) p.push(`<g transform="translate(${X0 + 6} 16.5) scale(0.26)">${glyph(m.icon, COLORS.dim, COLORS.bg, 0, 0)}</g>`);
+    p.push(text(ellipsize(m.title, W - (x - X0) - rw - 8, 14), x, 21, 14, COLORS.dim));
+    if (m.lit && r) p.push(`<rect x="${(X0 + W - rw - 10).toFixed(1)}" y="8" width="${(rw + 12).toFixed(1)}" height="17" rx="3" fill="${COLORS.on}"/>`);
+    p.push(text(r, X0 + W - (m.lit ? 4 : 0), 21, 13, m.lit ? COLORS.ink : COLORS.dim, "end"));
+  }
+  if (m.rows) {
+    m.rows.forEach((r, i) => {
+      const y = 45 + i * 29, c = r.active ? COLORS.text : COLORS.dim;
+      p.push(text(r.label, X0, y, 15, c), text(r.value, X0 + W, y, 15, c, "end"));
+      p.push(bar(X0, y + 6, W, 6, COLORS.inset), bar(X0, y + 6, W * clamp01(r.progress), 6, r.active ? COLORS.range : COLORS.dim));
+    });
+  } else {
+    if (!m.track) {
+      const aw = m.aside ? textWidth(m.aside, 15) + 10 : 0;
+      p.push(text(m.value, X0, 51, fitSize(m.value, W - aw, 25, 12), fg));
+      if (m.aside) p.push(text(m.aside, X0 + W, 51, 15, COLORS.dim, "end"));
+      if (m.sub) p.push(text(m.sub, X0, 78, 18, COLORS.dim));
+    }
+    if (m.progress !== undefined) {
+      const v = clamp01(m.progress), y = m.track && !m.owner ? 53 : 55, x = X0 + W * v, c = m.dim ? COLORS.dim : m.accent ?? COLORS.range;
+      if (m.meter) {
+        ([0, 1] as const).forEach((ch) => p.push(levelBar(X0, y + ch * 6, W, 5, m.meter!.level[ch]), holdLine(X0, y + ch * 6, W, 5, m.meter!.hold[ch])));
+        p.push(handle(v, y, true));
+      } else {
+        const h = m.ticks ? 8 : 7, by = m.track ? y : 66;
+        p.push(bar(X0, by, W, h, COLORS.inset));
+        if (m.bipolar) {
+          const mid = X0 + W / 2;
+          p.push(bar(Math.min(mid, x), by, Math.max(2, Math.abs(x - mid)), h, c));
+        } else {
+          p.push(bar(X0, by, W * v, h, c));
+        }
+        if (m.track) p.push(handle(v, by, true));
+      }
+      if (m.ticks) p.push(scale(m.ticks, y + 13));
+    }
+    if (m.timeline) p.push(timelineSvg(m.timeline, 76));
+    if (m.hint) p.push(text(m.hint, X0, 80, 13, COLORS.dim));
+  }
+  if (m.dots && m.dots.count > 1) {
+    const n = m.dots.count, gap = 9;
+    for (let i = 0; i < n; i++) p.push(`<rect x="${100 - ((n - 1) * gap) / 2 + i * gap - 2}" y="90" width="4" height="4" fill="${i === m.dots.index ? COLORS.on : COLORS.line}"/>`);
+  }
+  if (m.note) {
+    const { lines, size } = wrap(m.note, W, 13, 2);
+    p.push(`<rect x="${L}" y="${93 - lines.length * 15}" width="${R - L}" height="${lines.length * 15 + 2}" fill="${COLORS.bg}"/>`);
+    lines.forEach((l, i) => p.push(text(l, X0, 91 - (lines.length - 1 - i) * 15, size, COLORS.on)));
+  }
+  return doc(200, 100, p);
+}
+
+function clamp01(v: number): number {
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Meter dial views (200×100). Each keeps the fader along the bottom: the dial sets the volume in every view.
+// ---------------------------------------------------------------------------------------------
+export interface MeterFrame { owner: string; track?: string; volume?: { display: string; pos: number } }
+
+function meterDoc(f: MeterFrame, body: string[]): string {
+  const v = f.volume;
+  return doc(200, 100, [...head(f.owner, v?.display ?? "", f.track), ...body,
+    ...(v ? [bar(X0, 84, W, 2, COLORS.inset), bar(X0 + W * ZERO_DB - 0.75, 81, 1.5, 5, COLORS.text), handle(v.pos, 86)] : [])]);
+}
+const channel = (c: 0 | 1, clip: boolean, x: number, y: number) =>
+  text(c ? "R" : "L", x, y, 12, clip ? COLORS.meterHigh : COLORS.dim, "middle");
+
+/** Levels: a bar per channel with the held peak, on the mixer's dB scale. */
+export function levelsSvg(m: MeterSnapshot, f: MeterFrame): string {
+  const p: string[] = [];
+  ([0, 1] as const).forEach((c) => {
+    const y = 29 + c * 15;
+    p.push(levelBar(X0, y, W, 13, m.level[c]), holdLine(X0, y, W, 13, m.hold[c]), channel(c, m.clip[c], X0 - 6, y + 11));
+  });
+  p.push(scale(VOLUME_TICKS, 60), peakPill(X0 + textWidth(ellipsize(f.owner, 60, 14), 14) + 8, 5, m.peak));
+  return meterDoc(f, p);
+}
+
+/** Stereo: L and R bars growing from the centre outwards, with a balance marker. */
+export function stereoSvg(m: MeterSnapshot, f: MeterFrame): string {
+  const c = 100, w = 68, y = 34;
+  return meterDoc(f, [bar(c - w, y, 2 * w, 20, COLORS.inset),
+    bar(c - w * m.level[0], y, w * m.level[0], 20, levelColor(m.level[0])), bar(c, y, w * m.level[1], 20, levelColor(m.level[1])),
+    bar(c - 1, y - 3, 2, 26, COLORS.text), channel(0, m.clip[0], X0 + 6, y + 15), channel(1, m.clip[1], X0 + W - 6, y + 15),
+    bar(c - w, 67, 2 * w, 3, COLORS.inset),
+    `<circle cx="${(c + w * Math.max(-1, Math.min(1, m.balance))).toFixed(1)}" cy="68.5" r="4.5" fill="${COLORS.range}"/>`]);
+}
+
+/** LUFS from the loudness add-on: momentary big, short-term and integrated small. */
+export function lufsSvg(m: { momentary: string; short: string; integrated: string }, f: MeterFrame): string {
+  return meterDoc(f, [text(m.momentary, X0, 58, 28, COLORS.text), text("LUFS momentary", X0, 74, 11, COLORS.dim),
+    text(`Short ${m.short}`, X0 + W, 47, 14, COLORS.text, "end"), text(`Int. ${m.integrated}`, X0 + W, 69, 14, COLORS.text, "end")]);
+}

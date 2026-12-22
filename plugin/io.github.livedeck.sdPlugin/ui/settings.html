@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Live Deck settings</title>
+<!-- One property inspector for every action; fields come from SCHEMA below. No external scripts. -->
+<style>
+  body { font: 13px -apple-system, Helvetica, sans-serif; color: #d8d8d8; background: #2d2d2d; margin: 8px 10px; }
+  .row { display: flex; align-items: center; margin: 6px 0; }
+  .row label { width: 92px; color: #9a9a9a; flex: none; }
+  .row input, .row select { flex: 1; background: #3d3d3d; color: #eee; border: 1px solid #555; border-radius: 3px; padding: 3px 5px; }
+  .row input[type=checkbox] { flex: none; }
+  .hint { color: #8a8a8a; font-size: 11px; margin: -2px 0 6px 92px; }
+</style>
+</head>
+<body>
+<div id="form"></div>
+<script>
+const COMMANDS = ["play","stop","continue","record","session-record","loop","metronome","overdub","punch-in","punch-out",
+  "link","capture","capture-scene","tap-tempo","nudge-up","nudge-down","stop-all-clips","back-to-arranger",
+  "re-enable-automation","set-cue","prev-cue","next-cue","undo","redo","new-audio-track","new-midi-track",
+  "undo-history","plugin-windows","take-lanes","group","track-prev","track-next","device-prev","device-next",
+  "tracks-left","tracks-right","tracks-page-left","tracks-page-right","bank-prev","bank-next","hot-swap",
+  "show-browser","show-devices","show-clip","show-session","show-arranger","draw-mode","follow","automation-arm",
+  "start-stop-sync","session-arrangement","clip-device","browser-toggle","mixer-view","cpu","new-return-track",
+  "duplicate-track","freeze","flatten","midi-keyboard","open-live-deck"];
+const TRACK_HINT = "selected · slot:0…5 (Mixer block) · t:0 · r:0 (return A) · m (Main)";
+const SCHEMA = {
+  "song-dial": [{ key: "fn", type: "select", options: ["position","loop","loop-length","track","device","zoom","scroll","tempo","browse"], default: "position" }],
+  "mixer-dial": [
+    { key: "track", type: "text", default: "selected", hint: TRACK_HINT },
+    { key: "controls", type: "list", default: "", hint: "volume, panning, sends (empty = all)" },
+    { key: "trackPage", type: "number", default: 3, hint: "page opened by a strip double-tap" }],
+  "main-cue-dial": [],
+  "meter-dial": [
+    { key: "track", type: "text", default: "m", hint: TRACK_HINT },
+    { key: "views", type: "list", default: "", hint: "peak, stereo, lufs (empty = all; lufs needs the loudness device)" }],
+  "param-dial": [{ key: "slot", type: "select", options: [0,1,2,3,4,5], labels: ["1","2","3","4","5","6"], default: 0 }],
+  "transport": [{ key: "fn", type: "select", options: COMMANDS, default: "play" }, { key: "title", type: "text", default: "" }],
+  "command": [
+    { key: "press", type: "select", options: ["", ...COMMANDS], default: "undo", hint: "or keys:cmd+alt+z / load:<path> via the generator" },
+    { key: "double", type: "select", options: ["", ...COMMANDS], default: "" },
+    { key: "long", type: "select", options: ["", ...COMMANDS], default: "" },
+    { key: "title", type: "text", default: "" }],
+  "track": [
+    { key: "fn", type: "select", options: ["mute","solo","arm","monitor","select","stop"], default: "mute" },
+    { key: "track", type: "text", default: "selected", hint: TRACK_HINT }],
+  "block-nav": [
+    { key: "dir", type: "select", options: ["left","right"], default: "right" },
+    { key: "step", type: "select", options: ["1","block"], default: "1" },
+    { key: "gestures", type: "checkbox", default: true, hint: "double-press / hold moves a whole block" }],
+  "device": [
+    { key: "fn", type: "select", options: ["onoff","prev","next","move-left","move-right","slot","list-prev","list-next","macros","plugin-window","hotswap","collapse","delete"], default: "onoff" },
+    { key: "slot", type: "number", default: 0, hint: "device-list slot (fn = slot)" }],
+  "bank": [{ key: "bank", type: "number", default: 0, hint: "0-based; press the lit bank again for parameters 7–8" }],
+  "track-edit": [
+    { key: "fn", type: "select", options: ["color-menu","rename-menu","color","rename","back"], default: "color-menu" },
+    { key: "color", type: "number", default: 0, hint: "fn = color: Live colour index 0–69" },
+    { key: "name", type: "text", default: "", hint: "fn = rename" },
+    { key: "page", type: "number", default: 6, hint: "pop-up page (color-menu 6, rename-menu 7) in the Live Deck profile" },
+    { key: "returnPage", type: "number", default: 3, hint: "page to go back to (Track = 3)" }],
+  "loader": [
+    { key: "path", type: "text", default: "", hint: "Audio Effects/EQ Eight · Plugins/VST3/<vendor>/<name>" },
+    { key: "title", type: "text", default: "" },
+    { key: "onlyFor", type: "text", default: "", hint: "track types it shows on, e.g. midi (blank on others)" }],
+};
+
+let ws, uuid, settings = {};
+function save() { ws.send(JSON.stringify({ event: "setSettings", context: uuid, payload: settings })); }
+
+function field(f) {
+  const row = document.createElement("div"); row.className = "row";
+  const label = document.createElement("label"); label.textContent = f.key; row.appendChild(label);
+  let el;
+  const value = settings[f.key] ?? f.default;
+  if (f.type === "select") {
+    el = document.createElement("select");
+    f.options.forEach((o, i) => { const op = document.createElement("option"); op.value = o; op.textContent = (f.labels && f.labels[i]) || (o === "" ? "—" : o); el.appendChild(op); });
+    el.value = value;
+    el.onchange = () => { settings[f.key] = typeof f.default === "number" ? Number(el.value) : el.value; save(); };
+  } else if (f.type === "checkbox") {
+    el = document.createElement("input"); el.type = "checkbox"; el.checked = value !== false;
+    el.onchange = () => { settings[f.key] = el.checked; save(); };
+  } else {
+    el = document.createElement("input"); el.type = f.type === "number" ? "number" : "text";
+    el.value = Array.isArray(value) ? value.join(", ") : value;
+    el.onchange = () => {
+      settings[f.key] = f.type === "number" ? Number(el.value)
+        : f.type === "list" ? el.value.split(",").map((s) => s.trim()).filter(Boolean) : el.value;
+      save();
+    };
+  }
+  row.appendChild(el);
+  const frag = document.createDocumentFragment(); frag.appendChild(row);
+  if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = f.hint; frag.appendChild(h); }
+  return frag;
+}
+
+// Called by Stream Deck.
+function connectElgatoStreamDeckSocket(port, inUuid, registerEvent, info, actionInfo) {
+  uuid = inUuid;
+  const a = JSON.parse(actionInfo);
+  settings = a.payload.settings || {};
+  const name = a.action.replace("io.github.livedeck.", "");
+  const form = document.getElementById("form");
+  (SCHEMA[name] || []).forEach((f) => form.appendChild(field(f)));
+  if (!(SCHEMA[name] || []).length) form.textContent = "No settings.";
+  ws = new WebSocket("ws://127.0.0.1:" + port);
+  ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid: inUuid }));
+}
+</script>
+</body>
+</html>

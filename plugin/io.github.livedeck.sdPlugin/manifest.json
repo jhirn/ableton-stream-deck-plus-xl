@@ -1,0 +1,321 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Live Deck",
+  "Version": "0.1.0.0",
+  "Author": "Live Deck contributors",
+  "Description": "Open-source Ableton Live control for Stream Deck + XL over AbletonOSC: song, mixer, device and browser dials and keys with live state.",
+  "URL": "https://github.com/jhirn/ableton-stream-deck-plus-xl",
+  "UUID": "io.github.livedeck",
+  "Category": "Live Deck",
+  "CategoryIcon": "imgs/plugin/category",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "enabled"
+  },
+  "ApplicationsToMonitor": {
+    "mac": [
+      "com.ableton.live"
+    ]
+  },
+  "Actions": [
+    {
+      "Name": "Song Dial",
+      "UUID": "io.github.livedeck.song-dial",
+      "Icon": "imgs/actions/song-dial",
+      "Tooltip": "Position, loop, track, device, zoom, scroll, tempo or browser.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/song-dial-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "StackColor": "#7aa0ff",
+        "TriggerDescription": {
+          "Rotate": "Adjust (hold: fine / vertical)",
+          "Push": "Position: continue play · Loop: on/off · Tempo: tap",
+          "Touch": "Same as push"
+        }
+      }
+    },
+    {
+      "Name": "Mixer Dial",
+      "UUID": "io.github.livedeck.mixer-dial",
+      "Icon": "imgs/actions/mixer-dial",
+      "Tooltip": "Volume (with meter), pan and sends of the selected track, a Mixer slot, a return or Main.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/mixer-dial-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "StackColor": "#6ec8ff",
+        "TriggerDescription": {
+          "Rotate": "Adjust (hold: fine)",
+          "Push": "Next control · double: unity ⇄ −inf",
+          "Touch": "Select track · double-tap: Track page"
+        }
+      }
+    },
+    {
+      "Name": "Main / Cue Dial",
+      "UUID": "io.github.livedeck.main-cue-dial",
+      "Icon": "imgs/actions/main-cue-dial",
+      "Tooltip": "Main and Cue volume; press switches which one you set.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/main-cue-dial-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "StackColor": "#7aa0ff",
+        "TriggerDescription": {
+          "Rotate": "Adjust (hold: fine)",
+          "Push": "Switch Main/Cue · double: unity ⇄ −inf",
+          "Touch": "Switch Main/Cue"
+        }
+      }
+    },
+    {
+      "Name": "Device Parameter Dial",
+      "UUID": "io.github.livedeck.param-dial",
+      "Icon": "imgs/actions/param-dial",
+      "Tooltip": "A parameter of the selected device's current bank.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/param-dial-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "StackColor": "#ff9f43",
+        "TriggerDescription": {
+          "Rotate": "Adjust (hold: fine)",
+          "Push": "Reset to default",
+          "Touch": ""
+        }
+      }
+    },
+    {
+      "Name": "Meter Dial",
+      "UUID": "io.github.livedeck.meter-dial",
+      "Icon": "imgs/actions/meter-dial",
+      "Tooltip": "Level and stereo meters of Main (or any track); LUFS with the loudness add-on.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/meter-dial-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "StackColor": "#7aa0ff",
+        "TriggerDescription": {
+          "Push": "Next view (Levels · Stereo · LUFS)",
+          "Touch": "Next view"
+        }
+      }
+    },
+    {
+      "Name": "Transport",
+      "UUID": "io.github.livedeck.transport",
+      "Icon": "imgs/actions/transport",
+      "Tooltip": "Play, stop, record, loop, metronome, … with state.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/transport-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Command (press / double / hold)",
+      "UUID": "io.github.livedeck.command",
+      "Icon": "imgs/actions/command",
+      "Tooltip": "Any command on press, double-press and long-press.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/actions/command-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Track Key",
+      "UUID": "io.github.livedeck.track",
+      "Icon": "imgs/actions/track",
+      "Tooltip": "Mute, solo, arm, monitor, select or stop for a track (state only).",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/track-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Track Block",
+      "UUID": "io.github.livedeck.block-nav",
+      "Icon": "imgs/actions/block-nav",
+      "Tooltip": "Move the Mixer's track block (press: one, double/hold: a block).",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/block-nav-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Device Key",
+      "UUID": "io.github.livedeck.device",
+      "Icon": "imgs/actions/device",
+      "Tooltip": "Selected device: on/off, select, move, device list, macros, plug-in window, hot-swap.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/device-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Parameter Bank",
+      "UUID": "io.github.livedeck.bank",
+      "Icon": "imgs/actions/bank",
+      "Tooltip": "Pick a parameter bank of the selected device.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/bank-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Loader",
+      "UUID": "io.github.livedeck.loader",
+      "Icon": "imgs/actions/loader",
+      "Tooltip": "Load a device, plug-in or preset by browser path.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/loader-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Track Color / Rename",
+      "UUID": "io.github.livedeck.track-edit",
+      "Icon": "imgs/actions/track-edit",
+      "Tooltip": "COLOR (shows the selected track's colour) and RENAME pop-ups, their swatches and names.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/track-edit-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
+    }
+  ],
+  "Profiles": [
+    {
+      "Name": "profiles/Live Deck",
+      "DeviceType": 13,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": true
+    }
+  ]
+}

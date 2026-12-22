@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { VOLUME_TICKS } from "../src/logic/scale.js";
+import { dataUrl, dialSvg, esc, fitSize, keySvg, wrap } from "../src/render/svg.js";
+import { setTheme } from "../src/render/svg.js";
+import { GLYPHS } from "../src/render/glyphs.js";
+import { DEFAULT_THEME, parseTheme, themeNameIn } from "../src/render/theme.js";
+
+const wellFormed = (svg: string) => {
+  assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"));
+  const open = (svg.match(/<(text|g|svg)\b/g) ?? []).length;
+  const close = (svg.match(/<\/(text|g|svg)>/g) ?? []).length;
+  assert.equal(open, close);
+};
+
+test("keys: title, lit and glyph variants are valid SVG", () => {
+  for (const m of [{ title: "PLAY", glyph: "play" as const, lit: true }, { title: "Audio Effect Rack", label: "3" },
+    { blank: true }, { glyph: "right2" as const, dim: true, label: "1–6" }, { title: "<&>" }]) {
+    wellFormed(keySvg(m));
+  }
+  assert.ok(keySvg({ title: "<&>" }).includes("&lt;&amp;&gt;"));
+});
+
+test("dials: value, bipolar, meter, rows", () => {
+  wellFormed(dialSvg({ title: "VOL", owner: "Bass", value: "-6.0 dB", progress: 0.7, meter: { level: [0.95, 0.4], hold: [1, 0.5] }, ticks: VOLUME_TICKS, dots: { count: 4, index: 1 } }));
+  wellFormed(dialSvg({ title: "PAN", value: "12L", progress: 0.3, bipolar: true }));
+  wellFormed(dialSvg({ title: "Main", value: "", rows: [
+    { label: "MAIN", value: "0.0 dB", progress: 0.85, active: true },
+    { label: "CUE", value: "-inf dB", progress: 0, active: false }] }));
+  assert.ok(dialSvg({ title: "x", value: "y", progress: NaN }).includes('width="0.0"'));
+});
+
+test("text fitting", () => {
+  assert.ok(fitSize("A very long parameter name", 100, 28) < 28);
+  assert.equal(fitSize("OK", 100, 28), 28);
+  const w = wrap("Audio Effect Rack", 128, 30, 3);
+  assert.ok(w.lines.length >= 2 && w.lines.length <= 3);
+  assert.deepEqual(wrap("A\nB", 128, 30).lines, ["A", "B"]);
+  assert.equal(esc(`"'`), "&quot;&apos;");
+  assert.ok(dataUrl("<svg/>").startsWith("data:image/svg+xml"));
+});
+
+test("theme: roles become the theme's colours; ink contrasts with the fill", () => {
+  const theme = parseTheme('<Theme><SurfaceBackground Value="#26383f" /><ChosenDefault Value="#ffc658" /></Theme>');
+  assert.equal(theme.bg, "#26383f");
+  assert.equal(theme.text, DEFAULT_THEME.text);                     // missing elements keep the default
+  setTheme(theme);
+  assert.ok(keySvg({ glyph: "loop", lit: true }).includes("#ffc658"));
+  assert.ok(keySvg({ glyph: "loop" }).includes("#26383f"));
+  setTheme(DEFAULT_THEME);
+  for (const g of GLYPHS) {
+    const svg = keySvg({ glyph: g });
+    wellFormed(svg);
+    assert.ok(!/undefined|NaN|\u0001/.test(svg), g);
+  }
+});
+
+test("theme name: the length-prefixed string in Preferences.cfg, not a longer or shorter one", () => {
+  const str = (s: string) => Buffer.concat([Buffer.from([s.length, 0, 0, 0]), Buffer.from(s, "utf16le")]);
+  const cfg = Buffer.concat([Buffer.from("xx"), str("Riparian Valley"), str("Riparian"), Buffer.from("yy")]);
+  assert.equal(themeNameIn(cfg, ["Immaterial", "Riparian"]), "Riparian");
+  assert.equal(themeNameIn(cfg, ["Immaterial"]), null);
+});

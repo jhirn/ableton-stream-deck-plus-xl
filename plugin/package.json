@@ -1,0 +1,33 @@
+{
+  "name": "live-deck",
+  "version": "0.1.0",
+  "description": "Open-source Stream Deck + XL plugin for Ableton Live (via AbletonOSC).",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "icons": "node --import tsx scripts/icons.ts",
+    "pack": "npm run build && streamdeck pack io.github.livedeck.sdPlugin --output dist --force",
+    "validate": "streamdeck validate io.github.livedeck.sdPlugin",
+    "link": "streamdeck link io.github.livedeck.sdPlugin",
+    "verify": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.8",
+    "opentype.js": "^1.3.4"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.7",
+    "@elgato/utils": "^0.7.1",
+    "@types/node": "^20.19.43",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9"
+  }
+}
