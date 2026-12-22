@@ -245,13 +245,16 @@ function pickerSvg(m: DialModel): string {
   return doc(200, 100, p);
 }
 
+/** The Set from its beginning to its end, top to bottom: the start point as a blue triangle pointing down, a tick per
+ *  marker, the loop as a line, and a bar filled up to the playhead. */
 function timelineSvg(t: NonNullable<DialModel["timeline"]>, y: number): string {
   const at = (b: number) => X0 + W * clamp01(b / t.end);
-  const x = at(t.start), c = t.loop.on ? COLORS.on : COLORS.dim;
-  return bar(X0, y, W, 4, COLORS.inset) + bar(at(t.loop.start), y, Math.max(3, at(t.loop.end) - at(t.loop.start)), 4, c)
-    + t.markers.map((b) => bar(at(b) - 0.75, y - 4, 1.5, 12, COLORS.dim)).join("")
-    + (t.playhead === undefined ? "" : bar(at(t.playhead) - 1, y - 6, 2, 16, COLORS.play))
-    + `<path d="M${x.toFixed(1)} ${y - 9} v14 l8 -7 Z" fill="${COLORS.text}"/>`;
+  const x = Math.min(X0 + W - 5, Math.max(X0 + 5, at(t.start))).toFixed(1);
+  const played = t.playhead === undefined ? 0 : at(t.playhead) - X0;
+  return t.markers.map((b) => bar(Math.min(X0 + W - 1.5, Math.max(X0, at(b) - 0.75)), y - 9, 1.5, 8, COLORS.dim)).join("")
+    + bar(at(t.loop.start), y - 3, Math.max(3, at(t.loop.end) - at(t.loop.start)), 2, t.loop.on ? COLORS.on : COLORS.dim)
+    + bar(X0, y, W, 8, COLORS.inset) + bar(X0, y, played, 8, COLORS.play)
+    + `<path d="M${x} ${y - 10} l-6 -9 h12 Z" fill="${COLORS.freeze}"/>`;
 }
 
 export function dialSvg(m: DialModel): string {
@@ -302,7 +305,7 @@ export function dialSvg(m: DialModel): string {
       }
       if (m.ticks) p.push(scale(m.ticks, y + 13));
     }
-    if (m.timeline) p.push(timelineSvg(m.timeline, 76));
+    if (m.timeline) p.push(timelineSvg(m.timeline, 78));
     if (m.hint) p.push(text(m.hint, X0, 80, 13, COLORS.dim));
   }
   if (m.dots && m.dots.count > 1) {

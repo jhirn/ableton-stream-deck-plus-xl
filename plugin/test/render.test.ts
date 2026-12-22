@@ -61,3 +61,11 @@ test("theme name: the length-prefixed string in Preferences.cfg, not a longer or
   assert.equal(themeNameIn(cfg, ["Immaterial", "Riparian"]), "Riparian");
   assert.equal(themeNameIn(cfg, ["Immaterial"]), null);
 });
+
+test("timeline: the bar fills up to the playhead; the start triangle stays inside the strip", () => {
+  const at = (playhead: number, start: number) => dialSvg({ title: "Playhead", value: "",
+    timeline: { start, end: 100, playhead, loop: { start: 0, end: 10, on: false }, markers: [50] } });
+  assert.match(at(50, 0), /<rect x="15\.0" y="78" width="85\.0" height="8" fill="#00d38d"/);
+  assert.match(at(0, 0), /<path d="M20\.0 68 /);
+  assert.match(at(0, 100), /<path d="M180\.0 68 /);
+});
