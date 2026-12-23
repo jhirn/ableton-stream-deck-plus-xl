@@ -6,7 +6,7 @@ import { Palette } from "../logic/palette.js";
 
 export interface MixerValue { value: number; min: number; max: number; display: string }
 export interface DeviceInfo { type: string; name: string; rack: boolean; active: boolean;
-  /** Plug-ins: "VST3", "AU" … */
+  /** Plug-ins: "VST" or "AU". */
   format?: string }
 export interface SelectedTrack { ref: string; name: string; type: string; color: number; canArm: boolean; nSends: number }
 

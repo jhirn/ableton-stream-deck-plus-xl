@@ -20,11 +20,9 @@ class Base(unittest.TestCase):
 
 
 class PluginFormat(Base):
-    def test_format_comes_from_the_class_then_from_where_the_browser_lists_it(self):
-        self.h.vst_names = {"VST": {"Both", "Old"}, "VST3": {"Both", "New"}}
-        of = lambda cls, name="x": self.h.plugin_format(types.SimpleNamespace(class_name=cls, class_display_name=name))
-        self.assertEqual([of("Operator"), of("AuPluginDevice"), of("PluginDevice", "New"), of("PluginDevice", "Old"),
-                          of("PluginDevice", "Both"), of("PluginDevice", "Gone")], ["", "AU", "VST3", "VST2", "VST", "VST"])
+    def test_format_comes_from_the_class(self):
+        of = lambda cls: self.h.plugin_format(types.SimpleNamespace(class_name=cls))
+        self.assertEqual([of("Operator"), of("AuPluginDevice"), of("PluginDevice")], ["", "AU", "VST"])
 
 
 class Selection(Base):

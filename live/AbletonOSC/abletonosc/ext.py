@@ -95,7 +95,6 @@ class ExtHandler(AbletonOSCHandler):
                     "grid": None, "moved": 0.0, "probing": False, "pending": 0}      # grid_step
         self.bank_index = 0
         self.hotswap = {"device": None, "items": [], "index": -1}
-        self.vst_names = None           # {"VST": names, "VST3": names}, read when first needed and after a scan
         super().__init__(manager)
         self.class_identifier = "ext"
 
@@ -849,7 +848,7 @@ class ExtHandler(AbletonOSCHandler):
         """/live/ext/device/get/state: track_ref, selected index (-1 = none), count, then per
         device: class_display_name, name, can_have_chains, is_active; then for the selected
         device: is_plugin, visible_macro_count, is_showing_chains, hotswap active; then every device's
-        plug-in format ("VST3", "AU"; "" for Live's own)."""
+        plug-in format ("VST", "AU"; "" for Live's own)."""
         t = self.selected_track()
         if t is None:
             return
@@ -869,26 +868,9 @@ class ExtHandler(AbletonOSCHandler):
             out += [0, 0, 0, int(self.browser.hotswap_target is not None)]
         self.send("/device/get/state", out + [self.plugin_format(d) for d in devs])
 
-    def plugin_format(self, device):
-        """Live tells AU from VST but not VST2 from VST3: that comes from where its browser lists the name, "VST" if in
-        both places."""
-        if "Plugin" not in device.class_name:
-            return ""
-        if device.class_name.startswith("Au"):
-            return "AU"
-        if self.vst_names is None:
-            self.vst_names = self.safe(self.read_vst_names, {})
-        two, three = (device.class_display_name in self.vst_names.get(k, ()) for k in ("VST", "VST3"))
-        return "VST" if two == three else "VST3" if three else "VST2"
-
-    def read_vst_names(self):
-        def names(item):
-            for c in item.children:
-                if c.is_loadable:
-                    yield c.name
-                else:
-                    yield from names(c)
-        return {c.name: set(names(c)) for c in self.browser.plugins.children if c.name in ("VST", "VST3")}
+    @staticmethod
+    def plugin_format(device):
+        return "" if "Plugin" not in device.class_name else "AU" if device.class_name.startswith("Au") else "VST"
 
     def listen_device_state(self):
         self.subs.clear_prefix("dev")
@@ -1120,7 +1102,6 @@ class ExtHandler(AbletonOSCHandler):
         place = str(p[0])
         depth = int(p[1]) if len(p) > 1 else 4
         parts = U.split_path(place)
-        self.vst_names = None
         root = self.browser_root(parts[0]) if parts else None
         root = U.walk(root, parts[1:]) if root is not None else None
         if root is None:

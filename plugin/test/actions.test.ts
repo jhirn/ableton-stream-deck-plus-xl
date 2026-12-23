@@ -211,9 +211,9 @@ test("device keys: type label, list slots, rack-aware macros key", () => {
 
 test("device keys: a plug-in shows its format over its name", () => {
   const { live, push } = setup();
-  push("/live/ext/device/get/state", ["t:0", 0, 2, "AIR Delay Pro", "AIR Delay Pro", 0, 1, "Reverb", "Reverb", 0, 1, 1, 0, 0, 0, "VST3", ""]);
+  push("/live/ext/device/get/state", ["t:0", 0, 2, "AIR Delay Pro", "AIR Delay Pro", 0, 1, "Reverb", "Reverb", 0, 1, 1, 0, 0, 0, "VST", ""]);
   const k = new DeviceKey(live), show = (slot: number) => (k.render(ctx({ fn: "open", slot })) as any).device;
-  assert.deepEqual([show(0), show(1)], [{ type: "VST3", place: "1", name: "AIR Delay Pro" }, { type: "Reverb", place: "2", name: undefined }]);
+  assert.deepEqual([show(0), show(1)], [{ type: "VST", place: "1", name: "AIR Delay Pro" }, { type: "Reverb", place: "2", name: undefined }]);
 });
 
 test("param dial follows the bank and half", () => {
@@ -392,4 +392,19 @@ test("track page device list: press selects, hold opens; pages past six, starts 
   assert.deepEqual([show(0).glyph, show(1).device.type, show(3).device.type, show(4).blank], ["left", "Dev 5", "Dev 7", true]);
   fill(8, "t:1");
   assert.equal(show(0).device.type, "Dev 0");
+});
+
+test("a key that appeared before its device was known still takes a hold", async () => {
+  const { live } = setup();
+  live.state.connected = true;
+  const k = new DeviceKey(live), got: string[] = [];
+  k.gesture = (_c, g) => { got.push(g); };
+  const action = { id: "k1", isDial: () => false, isKey: () => true } as any;
+  await k.onWillAppear({ action, payload: { settings: { fn: "open", slot: 0 } } } as any);
+  live.state.devices = { ...live.state.devices, trackRef: "t:0", selected: 0, list: [{ type: "Reverb", name: "Reverb", rack: false, active: true }] };
+  k.onKeyDown({ action } as any);
+  await new Promise((r) => setTimeout(r, 560));
+  k.onKeyUp({ action } as any);
+  assert.deepEqual(got, ["long"]);
+  k.onWillDisappear({ action } as any);
 });

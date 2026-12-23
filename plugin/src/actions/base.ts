@@ -102,7 +102,10 @@ export abstract class LiveAction<S extends Settings = Settings> extends Singleto
   }
 
   override onKeyDown(ev: KeyDownEvent<S>): void {
-    this.ctxs.get(ev.action.id)?.gesture.down();
+    const ctx = this.ctxs.get(ev.action.id);
+    if (!ctx) return;
+    this.configure(ctx);          // a key's gestures can depend on what it shows now
+    ctx.gesture.down();
   }
 
   override onKeyUp(ev: KeyUpEvent<S>): void {
