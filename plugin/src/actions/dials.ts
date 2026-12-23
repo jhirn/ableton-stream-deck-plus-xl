@@ -37,7 +37,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
 
   override hasDouble(ctx: Ctx): boolean { return this.fn(ctx) === "position" || this.fn(ctx) === "zoom"; }
 
-  override hasLong(ctx: Ctx): boolean { return this.fn(ctx) === "position"; }
+  override hasLong(ctx: Ctx): boolean { return this.hasDouble(ctx); }
 
   private timeline(playhead: number): DialModel["timeline"] {
     const { song, timeline: t } = this.live.state;
@@ -63,7 +63,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
         const here = (time: number) => Math.abs(time - head) < 1e-3, loop = song.loop_start ?? 0;
         // marker mode also stops at the loop's ends; a locator in the same place shows its own name
         const at = t.locators.find((l) => here(l.time))?.name
-          ?? (!markers || !song.loop_length ? undefined : here(loop) ? "L. Start" : here(loop + song.loop_length) ? "L. Stop" : undefined);
+          ?? (!markers || !song.loop_length ? undefined : here(loop) ? "L. Start" : here(loop + song.loop_length) ? "L. End" : undefined);
         return { title: markers ? "Marker" : "Playhead", icon: "start-point", owner: at,
           value: barsBeats(head, num, den), aside: barsBeats(t.start, num, den),
           timeline: this.timeline(head) };
@@ -93,7 +93,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       case "zoom":
         return { title: this.live.scroller.denied ? "Zoom" : "Scroll", icon: "zoom", value: ctx.local.vertical ? "Vertical" : "Horizontal",
           hint: this.live.scroller.denied ? "Scroll needs permission"
-            : !ctx.local.vertical ? "Hold and turn: zoom" : ctx.local.one ? "Zoom: this track" : "Zoom: all tracks" };
+            : !ctx.local.vertical ? "Hold and turn: zoom" : ctx.local.one ? "Zoom: selected track" : "Zoom: all tracks" };
       case "scroll":
         return { title: "Scroll", icon: "follow", value: "View", hint: "Hold: up and down" };
       case "tempo":
@@ -152,10 +152,14 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       else l.startHere();
       return;
     }
-    if (g === "double" && this.fn(ctx) === "zoom") void l.fit(ctx.local.vertical ? "v" : "h");
+    if (this.fn(ctx) === "zoom") {
+      if (g === "double") ctx.local.vertical = !ctx.local.vertical;
+      else if (g === "long") void l.fit(ctx.local.vertical ? "v" : "h");
+      else if (ctx.local.vertical) ctx.local.one = !ctx.local.one;       // zoom all tracks ⇄ the selected one
+      return;
+    }
     if (g !== "press") return;
     switch (this.fn(ctx)) {
-      case "zoom": ctx.local.vertical = !ctx.local.vertical; break;
       case "loop": case "loop-length": l.toggleSong("loop"); break;
       case "tempo": l.song("tap_tempo"); break;
       case "device": l.device("toggle_active"); break;
@@ -171,7 +175,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
   }
 
   /** Playhead: tap = start here in either mode, hold = rename the marker.
-   *  Scroll: tap = zoom all tracks or only this one (vertical), hold = fit. */
+   *  Scroll: the same as pressing the dial. */
   override tap(ctx: Ctx, hold: boolean): void {
     const l = this.live;
     switch (this.fn(ctx)) {
@@ -180,8 +184,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
         else l.startHere();
         break;
       case "zoom":
-        if (hold) void l.fit(ctx.local.vertical ? "v" : "h");
-        else if (ctx.local.vertical) ctx.local.one = !ctx.local.one;
+        this.gesture(ctx, hold ? "long" : "press");
         registryRefresh();
         break;
       default: this.gesture(ctx, "press");

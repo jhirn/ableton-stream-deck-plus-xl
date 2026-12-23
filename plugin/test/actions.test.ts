@@ -99,37 +99,39 @@ test("song dial: playhead scrubs by the visible grid and never plays; press = st
   push("/live/song/get/loop_length", [f(16)]);
   assert.deepEqual([owner(16), owner(20), owner(32)], ["L. Start", undefined, "Chorus"], "a locator's own name wins");
   push("/live/song/get/loop_length", [f(8)]);
-  assert.equal(owner(24), "L. Stop");
+  assert.equal(owner(24), "L. End");
   assert.equal(owner(24, ctx({ fn: "position" })), undefined, "only in marker mode");
   push("/live/song/get/tempo", [f(120)]);
   d.rotate(ctx({ fn: "tempo" }), 2, false);
   assert.deepEqual(last(), ["/live/song/set/tempo", 122]);
 });
 
-test("zoom dial: turn scrolls, hold and turn zooms; press = direction, tap = all tracks or this one, double / touch and hold = fit", () => {
+test("zoom dial: turn scrolls, hold and turn zooms; double = direction, press = all tracks or the selected one, long = fit", () => {
   const { live, sent } = setup();
   const scrolled: unknown[] = [], fits: string[] = [];
   live.scroller.scroll = (x, y) => { scrolled.push([Math.sign(x), Math.sign(y)]); };
   live.fit = async (a) => { fits.push(a); };
   const d = new SongDial(live), c = ctx({ fn: "zoom" });
   const args = () => sent.at(-1)!.args;
-  assert.ok(d.hasDouble(c) && !d.hasLong(c));
+  assert.ok(d.hasDouble(c) && d.hasLong(c));
   assert.equal((d.render(c) as any).value, "Horizontal");
   d.rotate(c, 1, false);
   assert.deepEqual(scrolled.at(-1), [1, 0]);
   d.rotate(c, 1, true);
   assert.deepEqual(args(), ["h", 1, 0]);
-  d.tap(c, false);                                             // nothing to choose in horizontal
+  d.gesture(c, "press");                                       // nothing to choose in horizontal
+  d.gesture(c, "long");
   d.gesture(c, "double");
-  d.gesture(c, "press");
   assert.equal((d.render(c) as any).value, "Vertical");
   d.rotate(c, -2, false);
   assert.deepEqual(scrolled.at(-1), [0, -1]);
   d.rotate(c, 1, true);
   assert.deepEqual(args(), ["v", 1, 1], "all tracks");
-  d.tap(c, false);
+  assert.equal((d.render(c) as any).hint, "Zoom: all tracks");
+  d.gesture(c, "press");
+  assert.equal((d.render(c) as any).hint, "Zoom: selected track");
   d.rotate(c, -1, true);
-  assert.deepEqual(args(), ["v", -1, 0], "this track");
+  assert.deepEqual(args(), ["v", -1, 0], "selected track");
   d.tap(c, false);
   d.tap(c, true);
   assert.deepEqual(fits, ["h", "v"]);

@@ -23,11 +23,11 @@ The two busiest dials on the Main page. The strip above each dial takes touches 
 |---|---|---|
 | Turn | Move (faster turns go further) | Scroll |
 | Hold and turn | Move by bars | Zoom |
-| Press | Start from here. In marker mode: add a marker, or remove the one you're on | Horizontal / vertical |
-| Double-press | Playhead mode / marker mode | Fit the song, or all tracks |
-| Long press | Rename the marker you're on | |
-| Tap the strip | Start from here, in either mode | Vertical: zoom all tracks / only this one |
-| Touch and hold | Rename the marker you're on | Fit, like a double press |
+| Press | Start from here. In marker mode: add a marker, or remove the one you're on | Vertical: zoom all tracks / only the selected one |
+| Double-press | Playhead mode / marker mode | Horizontal / vertical |
+| Long press | Rename the marker you're on | Fit the song, or all tracks; again to go back |
+| Tap the strip | Start from here, in either mode | Same as a press |
+| Touch and hold | Rename the marker you're on | Same as a long press |
 
 Requirements: macOS 12+, Stream Deck 7.1+ (Stream Deck + XL), Ableton Live 11 or 12.
 
