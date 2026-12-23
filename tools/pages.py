@@ -81,7 +81,7 @@ def returns_page():
 
 def track_page():
     """The selected track: its state (column 1), what can be done to it, its devices (row 4: press selects,
-    double-press opens the Device page)."""
+    a hold opens the Device page)."""
     keys = {(0, r): track(fn, "selected") for r, fn in enumerate(STATE)}
     keys.update({(c + 1, 3): device("open", slot=c) for c in range(6)})
     keys.update({(1, 0): track_edit("color-menu"), (2, 0): track_edit("rename-menu"),

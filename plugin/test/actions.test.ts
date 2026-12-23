@@ -365,7 +365,7 @@ test("touch and hold on a marker renames or deletes it through the window; cance
   assert.equal(await live.renameMarker(), false);
 });
 
-test("track page device list: press selects, double opens; pages past six, starts over on another track", () => {
+test("track page device list: press selects, hold opens; pages past six, starts over on another track", () => {
   const { live, sent } = setup();
   live.state.connected = true;
   const fill = (n: number, trackRef: string) => { live.state.devices = { ...live.state.devices, trackRef, selected: 0,
@@ -377,10 +377,10 @@ test("track page device list: press selects, double opens; pages past six, start
   const key = { ...at(2), action: { get device() { opened++; return { id: "deck" }; } } as never };
   k.gesture(key, "press");
   assert.deepEqual([sent.at(-1), opened], [{ address: "/live/ext/device/select", args: [2] }, 0], "a press stays on Track");
-  k.gesture(key, "double");
+  k.gesture(key, "long");
   assert.deepEqual([sent.at(-1)!.args, opened], [[2], 1]);
   fill(8, "t:0");
-  assert.deepEqual([show(5).glyph, show(5).label, k.hasDouble(at(4)), k.hasDouble(at(5))], ["right", "2/2", true, false]);
+  assert.deepEqual([show(5).glyph, show(5).label, k.hasLong(at(4)), k.hasLong(at(5)), k.hasDouble(at(4))], ["right", "2/2", true, false, false]);
   k.gesture(at(5), "press");
   assert.deepEqual([show(0).glyph, show(1).title, show(3).title, show(4).blank], ["left", "Dev 5", "Dev 7", true]);
   fill(8, "t:1");

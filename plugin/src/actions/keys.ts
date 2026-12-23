@@ -214,10 +214,10 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
     return this.fn(ctx) === "slot" ? Number(ctx.settings.slot ?? 0) : null;
   }
 
-  override hasLong(ctx: Ctx): boolean { return this.fn(ctx) === "macros"; }
-  override hasDouble(ctx: Ctx): boolean {
+  /** A hold and not a double-press, which would make every single press wait for a second one. */
+  override hasLong(ctx: Ctx): boolean {
     const slot = this.fn(ctx) === "open" ? this.listSlot(ctx) : null;
-    return !!slot && "i" in slot;
+    return this.fn(ctx) === "macros" || (!!slot && "i" in slot);
   }
 
   override render(ctx: Ctx): KeyModel {
@@ -280,7 +280,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         if (!slot) break;
         if ("go" in slot) { this.listed.page = slot.to; registry.schedule(); break; }
         l.selectDevice(slot.i);
-        if (g === "double") openPage(ctx, PAGES.device);
+        if (g === "long") openPage(ctx, PAGES.device);
         break;
       }
       case "list-prev": l.moveDevicePage(-1); break;
