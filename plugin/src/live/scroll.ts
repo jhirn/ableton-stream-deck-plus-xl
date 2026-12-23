@@ -15,7 +15,8 @@ ObjC.import("Cocoa");
 ObjC.bindFunction("CGPreflightPostEventAccess", ["bool", []]);
 ObjC.bindFunction("AXIsProcessTrustedWithOptions", ["bool", ["id"]]);
 ObjC.bindFunction("CGEventCreateScrollWheelEvent2", ["void *", ["void *", "int", "unsigned int", "int", "int", "int"]]);
-ObjC.bindFunction("CGEventSetLocation", ["void", ["void *", "CGPoint"]]);
+// a CGPoint, as its two numbers: the bridge turns the struct into NaN, and Live ignores a scroll that is nowhere
+ObjC.bindFunction("CGEventSetLocation", ["void", ["void *", "double", "double"]]);
 ObjC.bindFunction("CGEventSetIntegerValueField", ["void", ["void *", "int", "long long"]]);
 ObjC.bindFunction("CGEventPostToPid", ["void", ["int", "void *"]]);
 ObjC.bindFunction("CFRelease", ["void", ["void *"]]);
@@ -49,7 +50,7 @@ function scroll(dx, dy) {
   const t = target();
   if (!t) return;
   const e = $.CGEventCreateScrollWheelEvent2(null, 0, 2, -dy, -dx, 0);
-  $.CGEventSetLocation(e, $.CGPointMake(t.x, t.y));
+  $.CGEventSetLocation(e, t.x, t.y);
   $.CGEventSetIntegerValueField(e, 51, t.id);          // the window it is for (91/92 don't stick on scroll events)
   $.CGEventPostToPid(t.pid, e);
   $.CFRelease(e);
