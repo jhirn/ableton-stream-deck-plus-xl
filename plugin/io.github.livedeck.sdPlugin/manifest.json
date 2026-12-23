@@ -307,6 +307,24 @@
         }
       ],
       "UserTitleEnabled": false
+    },
+    {
+      "Name": "Insert Device",
+      "UUID": "io.github.livedeck.insert",
+      "Icon": "imgs/actions/loader",
+      "Tooltip": "Opens the Insert page: Live's devices and your plug-ins, by type or vendor.",
+      "PropertyInspectorPath": "ui/settings.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/loader-key",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false
     }
   ],
   "Profiles": [

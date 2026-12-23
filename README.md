@@ -18,7 +18,9 @@ The **Plugin Scanner** reads Live's own browser and builds your Insert pages for
 - **Sorted by what it does.** Synths, keys, drums, dynamics, EQ, reverb, distortion and more, plus a full A–Z.
 - **No duplicates.** Installed as VST3, VST2 and AU? You get one key, and it loads the VST3.
 - **Live's devices and yours, side by side.** Instruments, audio effects and MIDI effects, all in the same place.
-- **New plug-ins? Scan again.** One script updates every page.
+- **Filter by type or by maker.** One key switches between the two.
+- **New plug-ins? Press Rescan.** They're on the deck a moment later.
+- **Pictures, if you have them.** Point it at a folder of images and matching devices wear them.
 
 ### 🎛️ Dials that know what you're working on
 
@@ -110,8 +112,11 @@ install.
 
 ### Scan your plug-ins
 
-The profile starts out with Live's own devices. To add your plug-ins, open Live and run `tools/rebuild.command`. Run it
-again after installing or removing any. Stream Deck closes for the scan and comes back when it's done.
+Insert Device starts out with Live's own devices. Press **Rescan Plugins** there, with Live open, to add your plug-ins,
+and again after installing or removing any.
+
+For pictures on the keys, put `{"icons": ["/path/to/a/folder"]}` in `tools/local.json` and rescan. An image named like the
+device ("Wavetable.png") becomes its key; the rest keep the drawn look. Only use images you may use: they stay on your Mac.
 
 ### Change the code
 

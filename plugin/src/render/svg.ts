@@ -72,6 +72,8 @@ export interface KeyModel {
   invert?: boolean;
   /** Unavailable (nothing selected / not connected). */
   dim?: boolean;
+  /** A finished picture (PNG file) shown instead of drawing the key. */
+  image?: string;
   /** Blank key (context hides it). */
   blank?: boolean;
 }

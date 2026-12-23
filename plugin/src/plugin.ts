@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { findUserLibrary, installRemoteScript, scriptVersion, setupMessage } from "./live/installer.js";
 import { MainCueDial, MixerDial, ParamDial, SongDial } from "./actions/dials.js";
 import { TrackEditKey } from "./actions/track-edit.js";
+import { InsertKey } from "./actions/insert.js";
 import { MeterDial } from "./actions/meter-dial.js";
 import { BankKey, BlockNavKey, CommandKey, DeviceKey, LoaderKey, TrackKey, TransportKey } from "./actions/keys.js";
 
@@ -61,7 +62,7 @@ async function main(): Promise<void> {
   streamDeck.logger.info(`Control surface ${result.status} (${result.version}) at ${result.target}${result.error ? `: ${result.error}` : ""}`);
 
   for (const A of [SongDial, MixerDial, MainCueDial, ParamDial, TransportKey, CommandKey, TrackKey, BlockNavKey,
-    DeviceKey, BankKey, LoaderKey, TrackEditKey, MeterDial]) {
+    DeviceKey, BankKey, LoaderKey, TrackEditKey, InsertKey, MeterDial]) {
     streamDeck.actions.registerAction(new A(live));
   }
   streamDeck.system.onApplicationDidTerminate(() => registry.leave());   // the manifest monitors Live only

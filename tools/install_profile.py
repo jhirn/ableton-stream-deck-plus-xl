@@ -34,7 +34,7 @@ def layout(profile):
     is_folder = lambda a: a["UUID"].endswith("profile.openchild")
     files = {m.parent.name.upper(): m for m in (profile / "Profiles").glob("*/manifest.json")}
     pages = json.loads((profile / "manifest.json").read_text())["Pages"]["Pages"]
-    todo = list(zip(("Main", "Mixer", "Device", "Track", "Clips", "Returns", "Color", "Rename"), pages))
+    todo = list(zip(("Main", "Mixer", "Device", "Track", "Clips", "Returns", "Color", "Rename", "Insert"), pages))
     out, seen = {}, set()
     while todo:
         page, pid = todo.pop()
@@ -92,7 +92,7 @@ def main():
     doc["Device"]["UUID"] = device
     mf.write_text(json.dumps(doc))
     subprocess.run(["open", "-a", "Elgato Stream Deck"], check=True)
-    # Stream Deck rewrites the profile as it loads (new folder ids, a second key opening the same folder is dropped),
+    # Stream Deck rewrites the profile as it loads (and gives folders new ids),
     # so remember what it made of it: that is what later edits are compared with.
     time.sleep(8)
     was, now = None, layout(dest)

@@ -1,15 +1,18 @@
-"""List the instruments and effects Live has, sorted into categories, from Live's browser and its plug-in database.
-Writes build/inventory.json, which build_profile.py turns into the INSERT folders.
+"""Sort what Live's browser lists into the catalog the Insert page shows: by type, one format per plug-in, with pictures.
+The plugin runs this for Rescan Plugins (it asks Live for the list), so there is nothing to start by hand.
 
-Usage: python3 tools/inventory.py   (Live running with the Live Deck control surface; quit Stream Deck first, because
-                                    the plugin uses the same UDP port 11001)
+  inventory.py --paths    browser paths as a JSON list on stdin -> ~/Library/Application Support/Live Deck/catalog.json
+  inventory.py --bundle   the catalog the plugin ships: Live's own devices out of yours, no pictures
+
+Pictures (optional): {"icons": ["<folder>", ...]} in tools/local.json (not in git). An image named like the device
+("Wavetable.jpg") becomes its key. They are read where they are and only used on this Mac: such icons are rarely yours
+to pass on. The first folder with a match wins. Needs rsvg-convert (brew install librsvg).
 """
-import collections, json, pathlib, re, sqlite3, sys, tempfile
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from osc import Client  # noqa: E402
+import base64, collections, concurrent.futures, hashlib, json, pathlib, re, shutil, sqlite3, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = pathlib.Path.home() / "Library/Application Support/Live Deck"
+SHIPPED = ROOT / "plugin/io.github.livedeck.sdPlugin/catalog.json"
 LIVE_DB = pathlib.Path.home() / "Library/Application Support/Ableton/Live Database"
 
 NATIVE_FX = {
@@ -52,20 +55,47 @@ KEYWORDS_INSTR = [   # checked in order, before the plugin's own category
 ]
 
 
-OSC_ROOTS = [("Instruments", 1), ("Drums", 1), ("Audio Effects", 1), ("MIDI Effects", 1), ("Plugins", 3)]
+DROP = re.compile(r"(\(m\)|\(s\)|\bmono\b)", re.I)            # mono/stereo variants of the same plug-in
+FORMAT = {"vst3": "VST3", "vst2": "VST2", "au": "AU"}
 
 
-def browser_paths():
-    c = Client(timeout=3.0)
-    if not c.query("/live/ext/ping"):
-        raise SystemExit("no answer from AbletonOSC's Live Deck extension on UDP 11000 (see live/README.md)")
-    paths = []
-    for root, depth in OSC_ROOTS:
-        c.send("/live/ext/browser/list", root, depth)
-        for addr, args in c.messages(until=lambda a: a == "/live/ext/browser/list_done", timeout=5.0):
-            if addr == "/live/ext/browser/item":
-                paths.append(args[1])
-    return paths
+def picture(source, tag, to):
+    """The image with the format along its lower edge, where it doesn't cover the name."""
+    kind = "png" if source.suffix.lower() == ".png" else "jpeg"
+    data = base64.b64encode(source.read_bytes()).decode()
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity="0.9"/></linearGradient></defs>
+<image width="144" height="144" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/{kind};base64,{data}"/>
+<rect y="102" width="144" height="42" fill="url(#g)"/>
+<text x="72" y="136" font-family="Helvetica Neue, Helvetica, Arial" font-size="15" fill="#fff" fill-opacity="0.8" text-anchor="middle">{tag}</text></svg>'''
+    rsvg = shutil.which("rsvg-convert", path="/opt/homebrew/bin:/usr/local/bin:/usr/bin")
+    subprocess.run([rsvg, "-o", str(to)], input=svg.encode(), check=True, capture_output=True)
+
+
+def add_pictures(items, folders, out):
+    """Sets item["icon"] where one of `folders` has an image named like the item."""
+    key = lambda n: re.sub(r"[^a-z0-9]", "", n.lower())
+    found = {}
+    for folder in folders:
+        for f in sorted(pathlib.Path(folder).expanduser().rglob("*")):
+            if f.suffix.lower() in (".png", ".jpg", ".jpeg"):
+                found.setdefault(key(f.stem), f)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(item):
+        src = found.get(key(item["name"]))
+        if not src:
+            return
+        name = hashlib.sha1(f"2|{src}|{src.stat().st_mtime}|{item['format']}".encode()).hexdigest()[:16]
+        to = out / f"{name}.png"
+        try:
+            if not to.exists():
+                picture(src, item["format"], to)
+            item["icon"] = str(to)
+        except Exception as e:                              # that key is drawn instead
+            print(f"{item['name']}: {e}", file=sys.stderr)
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        list(pool.map(one, items))
 
 
 def live_db(name):
@@ -93,15 +123,13 @@ def classify(name, subcats, is_instr):
     return "Utility & Other"
 
 
-def main():
-    paths = browser_paths()
+def catalog(paths):
+    """{family: {type: [item]}}"""
     db = live_db("Live-plugins-*.db")
     meta = {}
     for sub, ven, name, dev in db.execute(
             "select subcategories, vendor, name, dev_identifier from plugins where enabled=1"):
         meta[(name.lower(), (ven or "").lower())] = (sub, ":instr:" in dev)
-    fav_db = live_db("Live-files-*.db")
-    favs = {n.rsplit(".", 1)[0] for (n,) in fav_db.execute("select name from files where colors<>1")}
 
     # plugins: Plugins/<fmt>/<vendor>/<name>; prefer VST3 over AU
     best = {}
@@ -119,8 +147,7 @@ def main():
     for (_, fmt, ven, name, p) in best.values():
         sub, is_instr = meta.get((name.lower(), ven.lower()), ("", False))
         item = {"name": name, "vendor": ven, "path": p,
-                "type": {"VST3": "vst3", "VST": "vst2"}.get(fmt, "au"),
-                "favorite": name in favs}
+                "type": {"VST3": "vst3", "VST": "vst2"}.get(fmt, "au")}
         (instr if is_instr else fx)[classify(name, sub, is_instr)].append(item)
 
     have = set(paths)
@@ -128,32 +155,49 @@ def main():
         for n in reversed(names):
             p = f"Audio Effects/{n}"
             if p in have:
-                fx[page].insert(0, {"name": n, "vendor": "Ableton", "path": p, "type": "audiofx",
-                                    "favorite": n in favs})
+                fx[page].insert(0, {"name": n, "vendor": "Ableton", "path": p, "type": "audiofx"})
     for page, names in NATIVE_INSTR.items():
         for n in names:
             p = f"Instruments/{n}" if f"Instruments/{n}" in have else f"Drums/{n}"
             if p in have:
                 instr[page].append({"name": n, "vendor": "Ableton", "path": p,
-                                    "type": "drums" if p.startswith("Drums") else "instruments",
-                                    "favorite": n in favs})
+                                    "type": "drums" if p.startswith("Drums") else "instruments"})
 
     for d in (fx, instr):
         for page in d:
             d[page] = sorted(d[page], key=lambda i: i["name"].lower())
 
-    midi = sorted(({"name": p.split("/")[1], "vendor": "Ableton", "path": p, "type": "midifx",
-                    "favorite": p.split("/")[1] in favs}
+    midi = sorted(({"name": p.split("/")[1], "vendor": "Ableton", "path": p, "type": "midifx"}
                    for p in paths if p.startswith("MIDI Effects/") and p.count("/") == 1
                    and not re.search(r"\.(adv|adg|amxd)$", p)), key=lambda i: i["name"].lower())
-    out = {"fx": {p: fx.get(p, []) for p in FX_PAGES},
-           "instruments": {p: instr.get(p, []) for p in INSTR_PAGES},
+    out = {"instruments": {p: instr.get(p, []) for p in INSTR_PAGES}, "fx": {p: fx.get(p, []) for p in FX_PAGES},
            "midi": {"MIDI Effects": midi}}
-    (ROOT / "build").mkdir(exist_ok=True)
-    (ROOT / "build/inventory.json").write_text(json.dumps(out, indent=1))
-    for kind, pages in out.items():
-        for p, items in pages.items():
-            print(f"{kind:12} {p:18} {len(items)}")
+    keep = lambda i: not DROP.search(i["name"]) and i["vendor"] != "Apple"
+    return {fam: {t: [{"name": i["name"], "vendor": i["vendor"], "path": i["path"], "format": FORMAT.get(i["type"], "Ableton")}
+                      for i in items if keep(i)] for t, items in types.items()} for fam, types in out.items()}
+
+
+def save(path, cat):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cat, indent=1, ensure_ascii=False))
+    tmp.replace(path)
+
+
+def main():
+    if sys.argv[1:] == ["--bundle"]:
+        cat = json.loads((OUT / "catalog.json").read_text())
+        save(SHIPPED, {fam: {t: [{k: v for k, v in i.items() if k != "icon"} for i in items if i["vendor"] == "Ableton"]
+                             for t, items in types.items()} for fam, types in cat.items()})
+    elif sys.argv[1:] == ["--paths"]:
+        cat = catalog(json.load(sys.stdin))
+        local = ROOT / "tools/local.json"
+        folders = json.loads(local.read_text()).get("icons", []) if local.exists() else []
+        if folders:
+            add_pictures([i for types in cat.values() for items in types.values() for i in items], folders, OUT / "icons")
+        save(OUT / "catalog.json", cat)
+    else:
+        sys.exit(__doc__)
 
 
 if __name__ == "__main__":

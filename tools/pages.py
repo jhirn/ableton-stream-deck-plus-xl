@@ -1,15 +1,16 @@
 """The pages of the Live Deck profile: what sits on every key (column, row) and dial. Change the layout here.
 
 A page function returns (keys, dials). Every page also gets the mode block (top right) and Undo/Redo (bottom right);
-INSERT folders are added by folders.py. Track references: "selected", "slot:N" (Mixer block column), "r:N" (return),
+The plugin draws the Insert page itself (plugin/src/actions/insert.ts). Track references: "selected", "slot:N" (Mixer block column), "r:N" (return),
 "m" (Main). Function and command names: plugin/src/live/commands.ts and the property inspector (ui/settings.html).
 """
-from keys import (bank, block_nav, command, device, goto, main_cue_dial, manifest, meter_dial, mixer_dial, param_dial,
+from keys import (bank, block_nav, command, device, goto, insert, main_cue_dial, manifest, meter_dial, mixer_dial, param_dial,
                   song_dial, switch_profile, track, track_edit, transport)
 
-MAIN, MIXER, DEVICE, TRACK, CLIPS, RETURNS, COLOR, RENAME = range(1, 9)      # 1-based, in profile order
+MAIN, MIXER, DEVICE, TRACK, CLIPS, RETURNS, COLOR, RENAME, INSERT = range(1, 10)      # 1-based, in profile order
 NAMES = {MAIN: "Main", MIXER: "Mixer", DEVICE: "Device", TRACK: "Track", CLIPS: "Clips", RETURNS: "Returns",
-         COLOR: "Color", RENAME: "Rename"}       # COLOR, RENAME: also in plugin/src/actions/track-edit.ts PAGES
+         COLOR: "Color", RENAME: "Rename", INSERT: "Insert"}
+# COLOR, RENAME and INSERT are also in the plugin: actions/track-edit.ts PAGES, actions/insert.ts INSERT_PAGE
 RENAME_PRESETS = ["Kick", "Snare", "Hats", "Perc", "Drums", "Bass", "Sub Bass", "808",
                   "Guitar 1", "Guitar 2", "Keys", "Piano", "Synth", "Pad", "Lead", "Arp",
                   "Pluck", "Strings", "Brass", "Vocal 1", "Vocal 2", "Adlibs 1", "Adlibs 2", "BG Vox",
@@ -114,7 +115,11 @@ PAGES = {MAIN: main_page, MIXER: mixer_page, DEVICE: device_page, TRACK: track_p
 
 
 def build(page, home=None):
+    if page == INSERT:
+        return manifest({(n % 9, n // 9): insert("cell", n=n) for n in range(36)}, name=NAMES[page])
     if page in (COLOR, RENAME):
         return manifest(popup_page(page), name=NAMES[page])
     keys, dials = PAGES[page]()
+    if page in (MAIN, TRACK, DEVICE):
+        keys[(6, 3)] = insert("open", page=page - 1)                   # comes back to this page
     return manifest({**undo_redo(), **keys, **mode_block(page, home)}, dials, NAMES[page])

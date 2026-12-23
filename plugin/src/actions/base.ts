@@ -2,6 +2,7 @@
  * Shared machinery for every action: per-instance contexts, gestures, coalesced rendering (only changed
  * images are sent) and the listener set the deck needs right now.
  */
+import { readFileSync, statSync } from "node:fs";
 import streamDeck, {
   SingletonAction, type Action, type DialDownEvent, type DialRotateEvent, type DialUpEvent,
   type DidReceiveSettingsEvent, type KeyDownEvent, type KeyUpEvent, type TouchTapEvent,
@@ -12,6 +13,19 @@ import type { Live } from "../live/live.js";
 import { GestureDetector, type Gesture } from "../logic/gestures.js";
 import { dataUrl, dialSvg, keySvg, type DialModel, type KeyModel } from "../render/svg.js";
 import { blockWidth } from "../logic/block.js";
+
+/** A PNG file as a data URL; null (the key is drawn instead) without one or if it is gone. Read again when it changed. */
+const pictures = new Map<string, { at: number; url: string }>();
+function pictureUrl(file: string | undefined): string | null {
+  if (!file) return null;
+  try {
+    const at = statSync(file).mtimeMs, known = pictures.get(file);
+    if (known?.at === at) return known.url;
+    const url = `data:image/png;base64,${readFileSync(file).toString("base64")}`;
+    pictures.set(file, { at, url });
+    return url;
+  } catch { return null; }
+}
 
 export type Settings = JsonObject & Record<string, any>;
 
@@ -156,14 +170,15 @@ export abstract class LiveAction<S extends Settings = Settings> extends Singleto
         } else if (notice && !this.live.state.connected) {
           model = { title: "Set up Live", label: "See the dials" };
         }
-        svg = ctx.dial ? dialSvg(model as DialModel) : keySvg(model as KeyModel);
+        const picture = ctx.dial ? null : pictureUrl((model as KeyModel).image);
+        svg = picture ?? (ctx.dial ? dialSvg(model as DialModel) : keySvg(model as KeyModel));
       } catch (e) {
         streamDeck.logger.error(`render ${this.manifestId}: ${String(e)}`);
         continue;
       }
       if (svg === ctx.last) continue;
       ctx.last = svg;
-      const url = dataUrl(svg);
+      const url = svg.startsWith("data:") ? svg : dataUrl(svg);
       const a = ctx.action;
       jobs.push((a.isDial() ? a.setFeedback({ canvas: url }) : a.isKey() ? a.setImage(url) : Promise.resolve())
         .catch((e: unknown) => { streamDeck.logger.warn(`setImage: ${String(e)}`); }));

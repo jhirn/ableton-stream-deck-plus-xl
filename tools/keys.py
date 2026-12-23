@@ -1,4 +1,4 @@
-"""Stream Deck actions as profile JSON: the Live Deck plugin's own, and Stream Deck's folders, pages and multi actions.
+"""Stream Deck actions as profile JSON: the Live Deck plugin's own, and Stream Deck's pages and multi actions.
 
 Stream Deck draws its own keys from an image, so those take a KeyModel (plugin/src/render/svg.ts): `picture()` collects
 the models and build_profile.py renders them with the plugin's renderer, so every key looks the same.
@@ -31,7 +31,7 @@ def device(fn, **more):         return action("device", {"fn": fn, **more}, "Dev
 def bank(n):                    return action("bank", {"bank": n}, "Parameter Bank")
 def block_nav(direction):       return action("block-nav", {"dir": direction, "step": "1"}, "Track Block")
 def track_edit(fn, **more):     return action("track-edit", {"fn": fn, **more}, "Track Color / Rename")
-def loader(path):               return action("loader", {"path": path}, "Loader")
+def insert(fn, **more):         return action("insert", {"fn": fn, **more}, "Insert Device")
 def command(press, **gestures): return action("command", {"press": press, **gestures}, "Command")
 
 def song_dial(fn):              return action("song-dial", {"fn": fn}, "Song Dial")
@@ -55,32 +55,14 @@ def _sd(kind, name, settings, model=None, plugin_name=None):
                 picture(model) if model else None)
 
 
-def folder(layer, model=None):
-    """The key that opens a folder. Stream Deck keeps only one such key per folder: anywhere else use `link`."""
-    return _sd("profile.openchild", "Create Folder", {"ProfileUUID": layer.lower()}, model)
-
-
-def back(model=None):
-    return _sd("profile.backtoparent", "Parent Folder", {}, model, "Open Parent Folder")
-
-
 def multi(children, model):
     return _raw(f"{SD}.multiactions.routine", "Multi Action",
                 {"Name": "Multi Action", "UUID": f"{SD}.multiactions", "Version": "1.0"}, {}, picture(model), children)
 
 
-def link(layer, model, climb=0):
-    """Up `climb` folders, then into this one. Inside a multi action a folder may be opened from several keys."""
-    return multi([*(back() for _ in range(climb)), folder(layer)], model)
-
-
 def goto(page, model):
     """Go to a page (1-based). A multi action, because Stream Deck paints the page number on a bare Go to Page key."""
     return multi([_sd("page.goto", "Go to Page", {"PageIndex": page})], model)
-
-
-def open_file(path, model):
-    return _sd("system.open", "Open", {"path": f'"{path}"'}, model)
 
 
 def switch_profile(device_id, profile, model):

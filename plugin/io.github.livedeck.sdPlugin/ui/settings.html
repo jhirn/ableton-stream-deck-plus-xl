@@ -53,6 +53,7 @@ const SCHEMA = {
     { key: "fn", type: "select", options: ["onoff","prev","next","move-left","move-right","slot","list-prev","list-next","macros","plugin-window","hotswap","collapse","delete"], default: "onoff" },
     { key: "slot", type: "number", default: 0, hint: "device-list slot (fn = slot)" }],
   "bank": [{ key: "bank", type: "number", default: 0, hint: "0-based; press the lit bank again for parameters 7–8" }],
+  "insert": [{ key: "fn", type: "select", options: ["open","cell"], default: "open" }, { key: "page", type: "number" }, { key: "n", type: "number" }],
   "track-edit": [
     { key: "fn", type: "select", options: ["color-menu","rename-menu","color","rename","back"], default: "color-menu" },
     { key: "color", type: "number", default: 0, hint: "fn = color: Live colour index 0–69" },

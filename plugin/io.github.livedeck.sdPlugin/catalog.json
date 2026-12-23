@@ -1,0 +1,491 @@
+{
+ "instruments": {
+  "Synths": [
+   {
+    "name": "Analog",
+    "vendor": "Ableton",
+    "path": "Instruments/Analog",
+    "format": "Ableton"
+   },
+   {
+    "name": "Collision",
+    "vendor": "Ableton",
+    "path": "Instruments/Collision",
+    "format": "Ableton"
+   },
+   {
+    "name": "Drift",
+    "vendor": "Ableton",
+    "path": "Instruments/Drift",
+    "format": "Ableton"
+   },
+   {
+    "name": "Meld",
+    "vendor": "Ableton",
+    "path": "Instruments/Meld",
+    "format": "Ableton"
+   },
+   {
+    "name": "Operator",
+    "vendor": "Ableton",
+    "path": "Instruments/Operator",
+    "format": "Ableton"
+   },
+   {
+    "name": "Tension",
+    "vendor": "Ableton",
+    "path": "Instruments/Tension",
+    "format": "Ableton"
+   },
+   {
+    "name": "Wavetable",
+    "vendor": "Ableton",
+    "path": "Instruments/Wavetable",
+    "format": "Ableton"
+   }
+  ],
+  "Keys & Organs": [
+   {
+    "name": "Electric",
+    "vendor": "Ableton",
+    "path": "Instruments/Electric",
+    "format": "Ableton"
+   }
+  ],
+  "Samplers & Drums": [
+   {
+    "name": "Drum Rack",
+    "vendor": "Ableton",
+    "path": "Instruments/Drum Rack",
+    "format": "Ableton"
+   },
+   {
+    "name": "Drum Sampler",
+    "vendor": "Ableton",
+    "path": "Instruments/Drum Sampler",
+    "format": "Ableton"
+   },
+   {
+    "name": "Impulse",
+    "vendor": "Ableton",
+    "path": "Instruments/Impulse",
+    "format": "Ableton"
+   },
+   {
+    "name": "Sampler",
+    "vendor": "Ableton",
+    "path": "Instruments/Sampler",
+    "format": "Ableton"
+   },
+   {
+    "name": "Simpler",
+    "vendor": "Ableton",
+    "path": "Instruments/Simpler",
+    "format": "Ableton"
+   }
+  ],
+  "Workstations": []
+ },
+ "fx": {
+  "Dynamics": [
+   {
+    "name": "Compressor",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Compressor",
+    "format": "Ableton"
+   },
+   {
+    "name": "Gate",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Gate",
+    "format": "Ableton"
+   },
+   {
+    "name": "Glue Compressor",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Glue Compressor",
+    "format": "Ableton"
+   },
+   {
+    "name": "Limiter",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Limiter",
+    "format": "Ableton"
+   },
+   {
+    "name": "Multiband Dynamics",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Multiband Dynamics",
+    "format": "Ableton"
+   }
+  ],
+  "EQ & Filter": [
+   {
+    "name": "Auto Filter",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Auto Filter",
+    "format": "Ableton"
+   },
+   {
+    "name": "Channel EQ",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Channel EQ",
+    "format": "Ableton"
+   },
+   {
+    "name": "EQ Eight",
+    "vendor": "Ableton",
+    "path": "Audio Effects/EQ Eight",
+    "format": "Ableton"
+   },
+   {
+    "name": "EQ Three",
+    "vendor": "Ableton",
+    "path": "Audio Effects/EQ Three",
+    "format": "Ableton"
+   }
+  ],
+  "Reverb & Delay": [
+   {
+    "name": "Delay",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Delay",
+    "format": "Ableton"
+   },
+   {
+    "name": "Echo",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Echo",
+    "format": "Ableton"
+   },
+   {
+    "name": "Filter Delay",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Filter Delay",
+    "format": "Ableton"
+   },
+   {
+    "name": "Grain Delay",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Grain Delay",
+    "format": "Ableton"
+   },
+   {
+    "name": "Hybrid Reverb",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Hybrid Reverb",
+    "format": "Ableton"
+   },
+   {
+    "name": "Reverb",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Reverb",
+    "format": "Ableton"
+   }
+  ],
+  "Distortion": [
+   {
+    "name": "Amp",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Amp",
+    "format": "Ableton"
+   },
+   {
+    "name": "Cabinet",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Cabinet",
+    "format": "Ableton"
+   },
+   {
+    "name": "Drum Buss",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Drum Buss",
+    "format": "Ableton"
+   },
+   {
+    "name": "Dynamic Tube",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Dynamic Tube",
+    "format": "Ableton"
+   },
+   {
+    "name": "Erosion",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Erosion",
+    "format": "Ableton"
+   },
+   {
+    "name": "Overdrive",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Overdrive",
+    "format": "Ableton"
+   },
+   {
+    "name": "Pedal",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Pedal",
+    "format": "Ableton"
+   },
+   {
+    "name": "Redux",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Redux",
+    "format": "Ableton"
+   },
+   {
+    "name": "Roar",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Roar",
+    "format": "Ableton"
+   },
+   {
+    "name": "Saturator",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Saturator",
+    "format": "Ableton"
+   },
+   {
+    "name": "Vinyl Distortion",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Vinyl Distortion",
+    "format": "Ableton"
+   }
+  ],
+  "Mod & Space": [
+   {
+    "name": "Auto Shift",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Auto Shift",
+    "format": "Ableton"
+   },
+   {
+    "name": "Beat Repeat",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Beat Repeat",
+    "format": "Ableton"
+   },
+   {
+    "name": "Chorus-Ensemble",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Chorus-Ensemble",
+    "format": "Ableton"
+   },
+   {
+    "name": "Corpus",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Corpus",
+    "format": "Ableton"
+   },
+   {
+    "name": "Phaser-Flanger",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Phaser-Flanger",
+    "format": "Ableton"
+   },
+   {
+    "name": "Resonators",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Resonators",
+    "format": "Ableton"
+   },
+   {
+    "name": "Shifter",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Shifter",
+    "format": "Ableton"
+   },
+   {
+    "name": "Spectral Resonator",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Spectral Resonator",
+    "format": "Ableton"
+   },
+   {
+    "name": "Spectral Time",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Spectral Time",
+    "format": "Ableton"
+   },
+   {
+    "name": "Vocoder",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Vocoder",
+    "format": "Ableton"
+   }
+  ],
+  "Utility & Other": [
+   {
+    "name": "Align Delay",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Align Delay",
+    "format": "Ableton"
+   },
+   {
+    "name": "Looper",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Looper",
+    "format": "Ableton"
+   },
+   {
+    "name": "Spectrum",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Spectrum",
+    "format": "Ableton"
+   },
+   {
+    "name": "Tuner",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Tuner",
+    "format": "Ableton"
+   },
+   {
+    "name": "Utility",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Utility",
+    "format": "Ableton"
+   }
+  ]
+ },
+ "midi": {
+  "MIDI Effects": [
+   {
+    "name": "Arpeggiator",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Arpeggiator",
+    "format": "Ableton"
+   },
+   {
+    "name": "Bouncy Notes",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Bouncy Notes",
+    "format": "Ableton"
+   },
+   {
+    "name": "CC Control",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/CC Control",
+    "format": "Ableton"
+   },
+   {
+    "name": "Chord",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Chord",
+    "format": "Ableton"
+   },
+   {
+    "name": "Envelope MIDI",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Envelope MIDI",
+    "format": "Ableton"
+   },
+   {
+    "name": "Expression Control",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Expression Control",
+    "format": "Ableton"
+   },
+   {
+    "name": "Expressive Chords",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Expressive Chords",
+    "format": "Ableton"
+   },
+   {
+    "name": "Melodic Steps",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Melodic Steps",
+    "format": "Ableton"
+   },
+   {
+    "name": "Microtuner",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Microtuner",
+    "format": "Ableton"
+   },
+   {
+    "name": "MIDI Effect Rack",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/MIDI Effect Rack",
+    "format": "Ableton"
+   },
+   {
+    "name": "MIDI Monitor",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/MIDI Monitor",
+    "format": "Ableton"
+   },
+   {
+    "name": "MPE Control",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/MPE Control",
+    "format": "Ableton"
+   },
+   {
+    "name": "Note Echo",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Note Echo",
+    "format": "Ableton"
+   },
+   {
+    "name": "Note Length",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Note Length",
+    "format": "Ableton"
+   },
+   {
+    "name": "Pitch",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Pitch",
+    "format": "Ableton"
+   },
+   {
+    "name": "Random",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Random",
+    "format": "Ableton"
+   },
+   {
+    "name": "Rhythmic Steps",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Rhythmic Steps",
+    "format": "Ableton"
+   },
+   {
+    "name": "Rotating Rhythm Generator",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Rotating Rhythm Generator",
+    "format": "Ableton"
+   },
+   {
+    "name": "Scale",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Scale",
+    "format": "Ableton"
+   },
+   {
+    "name": "Shaper MIDI",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Shaper MIDI",
+    "format": "Ableton"
+   },
+   {
+    "name": "SQ Sequencer",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/SQ Sequencer",
+    "format": "Ableton"
+   },
+   {
+    "name": "Step Arp",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Step Arp",
+    "format": "Ableton"
+   },
+   {
+    "name": "Velocity",
+    "vendor": "Ableton",
+    "path": "MIDI Effects/Velocity",
+    "format": "Ableton"
+   }
+  ]
+ }
+}

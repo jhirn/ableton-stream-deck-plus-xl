@@ -14,8 +14,8 @@ state as it changes.
   (browser paths); Undo/Redo; COLOR (shows the track colour) and RENAME pop-ups; Freeze (lit while frozen),
   Duplicate; Computer MIDI Keyboard with state. Any key can do different things
   on press, double-press and long-press.
-- **Profile:** a ready-made "Live Deck" profile with Main, Mixer, Track, Device, Clips and Returns pages and
-  INSERT DEVICE folders for Live's instruments and effects.
+- **Profile:** a ready-made "Live Deck" profile with Main, Mixer, Track, Device, Clips and Returns pages, and an
+  Insert page the plugin draws itself: Live's devices and your plug-ins, filtered by type or vendor.
 
 The two busiest dials on the Main page. The strip above each dial takes touches too.
 
@@ -84,9 +84,9 @@ npm run pack          # dist/io.github.livedeck.streamDeckPlugin (attach this to
 The profile is generated from the layout in `tools/pages.py`:
 
 ```bash
-python3 tools/inventory.py                # what Live has installed (Live open, Stream Deck quit)
-python3 tools/build_profile.py            # your own profile, with your plug-ins -> build/profile/
-python3 tools/build_profile.py --bundle   # the one the plugin ships (Live's own devices)
+python3 tools/build_profile.py            # your own profile -> build/profile/
+python3 tools/build_profile.py --bundle   # the one the plugin ships
+python3 tools/inventory.py --bundle       # the device catalog the plugin ships (Live's own, out of your last scan)
 ```
 
 Icons: profile keys are rendered by `tools/build_profile.py` (needs `rsvg-convert`); `tools/plugin_icon.py` (plugin icon) needs Pillow;
@@ -111,7 +111,8 @@ Ableton Live ── live/AbletonOSC (Control Surface script, Python)
 - `src/render/`: our own SVG keys and touch-strip graphics.
 - `src/actions/`: Stream Deck actions. One render pass at most every 33 ms; only changed images are sent, and
   track listeners follow what's on screen (Mixer slots, selected track, current control).
-- `tools/pages.py`, `tools/folders.py`, `tools/build_profile.py`: the page layout, the INSERT folders, and the build.
+- `tools/pages.py`, `tools/build_profile.py`: the page layout and the build. `tools/inventory.py` sorts a plug-in scan
+  (`src/live/catalog.ts`) into the catalog the Insert page shows.
 
 Settings each action understands are listed in `io.github.livedeck.sdPlugin/ui/settings.html` (the property
 inspector). Track targets: `selected`, `slot:N` (Mixer block column), `t:N`, `r:N` (return), `m` (Main).

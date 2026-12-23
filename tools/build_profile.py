@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Build the "Live Deck" Stream Deck profile from pages.py and folders.py. It never touches Stream Deck's own files.
+"""Build the "Live Deck" Stream Deck profile from pages.py. It never touches Stream Deck's own files.
 
-    python3 tools/build_profile.py [--native-only] [--bundle]
+    python3 tools/build_profile.py [--published] [--bundle]
 
-  build/profile/LiveDeck.sdProfile/          the profile (pages + INSERT folders); install_profile.py installs it
+  build/profile/LiveDeck.sdProfile/          the profile; install_profile.py installs it
   build/profile/Live Deck.streamDeckProfile  the same, zipped for import (double-click) or bundling
-  --native-only   the published profile: loaders for Live's own devices, default colours, nothing from local.json
-  --bundle        also put it in the plugin (implies --native-only)
-
-Loader keys come from build/inventory.json: `python3 tools/inventory.py` (Live running). Without it, no INSERT folders.
+  --published     the published profile: default colours, nothing from local.json
+  --bundle        also put it in the plugin (implies --published)
 
 Optional tools/local.json (not in git): {"home": {"device": "@(1)[...]", "profile": "<uuid>"}} makes MAIN on the Main
 page switch to that profile. Both ids are in the manifest.json files under Stream Deck's ProfilesV3 folder.
@@ -16,7 +14,7 @@ page switch to that profile. Both ids are in the manifest.json files under Strea
 import argparse, json, pathlib, re, shutil, subprocess, sys, uuid, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import folders, keys, pages  # noqa: E402
+import keys, pages  # noqa: E402
 
 ROOT = keys.ROOT
 OUT = ROOT / "build/profile"
@@ -61,32 +59,24 @@ def bundle(zip_path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--inventory", type=pathlib.Path, default=ROOT / "build/inventory.json")
-    ap.add_argument("--native-only", action="store_true")
+    ap.add_argument("--published", action="store_true")
     ap.add_argument("--bundle", action="store_true")
     args = ap.parse_args()
-    published = args.native_only or args.bundle
+    published = args.published or args.bundle
     home = None if published else read(LOCAL, {}).get("home")
 
     OUT.mkdir(parents=True, exist_ok=True)
-    ids = {name: read(OUT / f"{name}.json", {}) for name in ("page-ids", "ids")}      # kept, so keys stay valid
-    new_id = lambda kind: lambda key: ids[kind].setdefault(key, str(uuid.uuid4()).upper())
-    page_id = new_id("page-ids")
+    ids = read(OUT / "page-ids.json", {})                                            # kept, so keys stay valid
+    page_id = lambda key: ids.setdefault(key, str(uuid.uuid4()).upper())
 
     docs = {p: pages.build(p, home) for p in pages.NAMES}
-    layers = {}
-    if args.inventory.exists():
-        layers = folders.build(docs, json.loads(args.inventory.read_text()), new_id("ids"), published)
-    else:
-        print(f"no inventory at {args.inventory}: INSERT folders skipped (python3 tools/inventory.py, with Live open)")
     page_ids, pinned = [page_id(pages.NAMES[p]) for p in docs], page_id("pinned")
-    for name, d in ids.items():
-        (OUT / f"{name}.json").write_text(json.dumps(d, indent=1))
+    (OUT / "page-ids.json").write_text(json.dumps(ids, indent=1))
 
     render_icons(keys.MODELS, published)
     prof = OUT / "LiveDeck.sdProfile"
     shutil.rmtree(prof, ignore_errors=True)
-    everything = {**dict(zip(page_ids, docs.values())), pinned: keys.manifest({}), **layers}
+    everything = {**dict(zip(page_ids, docs.values())), pinned: keys.manifest({})}
     for pid, doc in everything.items():
         write_page(prof / "Profiles" / pid, doc)
     # InstalledByPluginUUID + PreconfiguredName tie the profile to the plugin: without them (a copy placed by hand)
@@ -103,7 +93,7 @@ def main():
             if f.is_file():
                 z.write(f, f"{prof.name}/{f.relative_to(prof)}")
     n_keys = sum(len(d["Controllers"][0]["Actions"]) for d in everything.values())
-    print(f"{prof}: {len(docs)} pages, {len(layers)} folder pages, {n_keys} keys")
+    print(f"{prof}: {len(docs)} pages, {n_keys} keys")
     if args.bundle:
         bundle(zip_path)
 
