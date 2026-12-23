@@ -58,7 +58,10 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       {
         // the title says what turning does: move the playhead by the grid, or from marker to marker. Small: the start point
         const t = s.timeline, head = song.current_song_time ?? 0, markers = !!ctx.local.markers;
-        const at = t.locators.find((l) => Math.abs(l.time - head) < 1e-3)?.name;
+        const here = (time: number) => Math.abs(time - head) < 1e-3, loop = song.loop_start ?? 0;
+        // marker mode also stops at the loop's ends; a locator in the same place shows its own name
+        const at = t.locators.find((l) => here(l.time))?.name
+          ?? (!markers || !song.loop_length ? undefined : here(loop) ? "L. Start" : here(loop + song.loop_length) ? "L. Stop" : undefined);
         return { title: markers ? "Marker" : "Playhead", icon: "start-point", owner: at,
           value: barsBeats(head, num, den), aside: barsBeats(t.start, num, den),
           timeline: this.timeline(head) };

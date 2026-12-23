@@ -85,6 +85,13 @@ test("song dial: playhead scrubs by the visible grid and never plays; press = ma
   assert.equal(m.aside, "2.1.1");
   d.tap(c, false);
   assert.deepEqual(last(), ["/live/ext/song/start_point/here"]);
+  const owner = (beat: number, on = c) => { push("/live/song/get/current_song_time", [f(beat)]); return (d.render(on) as any).owner; };
+  push("/live/song/get/loop_start", [f(16)]);
+  push("/live/song/get/loop_length", [f(16)]);
+  assert.deepEqual([owner(16), owner(20), owner(32)], ["L. Start", undefined, "Chorus"], "a locator's own name wins");
+  push("/live/song/get/loop_length", [f(8)]);
+  assert.equal(owner(24), "L. Stop");
+  assert.equal(owner(24, ctx({ fn: "position" })), undefined, "only in marker mode");
   push("/live/song/get/tempo", [f(120)]);
   d.rotate(ctx({ fn: "tempo" }), 2, false);
   assert.deepEqual(last(), ["/live/song/set/tempo", 122]);
