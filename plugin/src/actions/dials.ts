@@ -5,6 +5,7 @@ import { Live } from "../live/live.js";
 import type { Gesture } from "../logic/gestures.js";
 import { COLORS, type DialModel } from "../render/svg.js";
 import { barsBeats, compact, lengthLabel, liveColor, norm01, tempoLabel, tickDelta, UNITY } from "../logic/format.js";
+import { Accelerator } from "../logic/accel.js";
 import { MeterModel, peakLabel } from "../logic/meter.js";
 import { PAN_TICKS, SEND_TICKS, volumePos, VOLUME_TICKS } from "../logic/scale.js";
 import { controlLabel, controlProp, controlsFor, nextControl, type Control } from "../logic/mixer.js";
@@ -106,7 +107,11 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
   override rotate(ctx: Ctx, ticks: number, pressed: boolean): void {
     const l = this.live, song = l.state.song;
     switch (this.fn(ctx)) {
-      case "position": l.stepStart(pressed ? "bar" : ctx.local.markers ? "marker" : "grid", ticks); break;
+      case "position": {
+        if (ctx.local.markers && !pressed) { l.stepStart("marker", ticks); break; }      // one marker per click
+        l.stepStart(pressed ? "bar" : "grid", (ctx.local.accel ??= new Accelerator()).steps(ticks));
+        break;
+      }
       case "loop": {
         const bar = this.barBeats();
         if (pressed) l.setSong("loop_length", Math.max(bar, (song.loop_length ?? bar) + ticks * bar));

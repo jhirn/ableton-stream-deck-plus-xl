@@ -5,6 +5,7 @@ import { blockWidth, canMove, clampOffset, moveOffset, rangeLabel, slotTrack } f
 import { resolveTarget, slotOf, kindOf, returnLetter } from "../src/logic/refs.js";
 import { barsBeats, compact, isUnity, lengthLabel, liveColor, norm01, tickDelta } from "../src/logic/format.js";
 import { controlLabel, controlsFor, nextControl, controlProp } from "../src/logic/mixer.js";
+import { Accelerator } from "../src/logic/accel.js";
 import { halves, pageLabel, paramForSlot, parseBank } from "../src/logic/params.js";
 
 function clock() {
@@ -157,4 +158,17 @@ test("gestures: on a dial a long press counts when let go, so press-and-turn sta
   assert.deepEqual(got, ["long"]);
   d.down(); c.advance(600); d.cancel(); c.advance(500);        // turned while held
   assert.deepEqual(got, ["long"]);
+});
+
+test("acceleration: slow turns are exact, fast ones cover ground, slowing or turning back is exact again", () => {
+  const turn = (a: Accelerator, from: number, every: number, count: number, dir = 1) =>
+    Array.from({ length: count }, (_, i) => a.steps(dir, from + i * every));
+  const a = new Accelerator();
+  assert.deepEqual(turn(a, 0, 100, 10), Array(10).fill(1));                 // 10 clicks a second
+  const fast = turn(a, 2000, 20, 20);                                        // 50 clicks a second
+  assert.equal(fast[0], 1);
+  assert.ok(fast.at(-1)! >= 7 && fast.every((n, i) => i === 0 || n >= fast[i - 1]), String(fast));
+  assert.equal(a.steps(-1, 2390), -1);
+  assert.equal(a.steps(1, 2700), 1);
+  assert.equal(new Accelerator().steps(40, 0), 40 * 16);                     // capped
 });
