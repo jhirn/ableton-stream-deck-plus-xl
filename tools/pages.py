@@ -80,11 +80,10 @@ def returns_page():
 
 
 def track_page():
-    """The selected track: its state (column 1), what can be done to it (rows 1-2), its devices (rows 3-4: a press opens
-    the Device page on that one)."""
+    """The selected track: its state (column 1), what can be done to it, its devices (row 4: press selects,
+    double-press opens the Device page)."""
     keys = {(0, r): track(fn, "selected") for r, fn in enumerate(STATE)}
-    spots = [*((c, 2) for c in range(1, 7)), *((c, 3) for c in range(1, 6))]
-    keys.update({pos: device("open", slot=i) for i, pos in enumerate(spots)})
+    keys.update({(c + 1, 3): device("open", slot=c) for c in range(6)})
     keys.update({(1, 0): track_edit("color-menu"), (2, 0): track_edit("rename-menu"),
                  (6, 1): transport("back-to-arranger"),                       # lit while clips override the Arrangement
                  (1, 1): transport("freeze"), (2, 1): transport("duplicate-track"), **transport_keys(top=True)})
@@ -94,13 +93,11 @@ def track_page():
 
 
 def device_page():
-    """The selected device: its state and rack keys, the track's device list (row 3), its parameter banks above the
-    dials (row 4), six parameters on the dials."""
+    """The selected device: its state and rack keys, its parameter banks above the dials (row 4), six parameters on
+    the dials."""
     row = ["onoff", "prev", "next", "move-left", "move-right", "plugin-window", "hotswap"]
     keys = {(c, 0): device(fn) for c, fn in enumerate(row)}
     keys[(0, 1)] = device("macros")
-    keys.update({(c, 2): device("slot", slot=c) for c in range(6)})
-    keys[(6, 1)], keys[(6, 2)] = device("list-prev"), device("list-next")
     keys.update({(c, 3): bank(c) for c in range(6)})
     return keys, {(i, 0): param_dial(i) for i in range(6)}
 
@@ -129,5 +126,5 @@ def build(page, home=None):
         return manifest(popup_page(page), name=NAMES[page])
     keys, dials = PAGES[page]()
     if page in (MAIN, TRACK, DEVICE):
-        keys[(6, 3)] = insert("open", page=page - 1)                   # comes back to this page
+        keys[(1, 2) if page == TRACK else (6, 3)] = insert("open", page=page - 1)                   # comes back to this page
     return manifest({**undo_redo(), **keys, **mode_block(page, home)}, dials, NAMES[page])

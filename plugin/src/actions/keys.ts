@@ -193,7 +193,7 @@ type DeviceFn = "onoff" | "prev" | "next" | "move-left" | "move-right" | "slot" 
   | "macros" | "plugin-window" | "hotswap" | "collapse" | "delete" | "open";
 
 /** Keys on the Track page that list the track's devices. */
-export const TRACK_DEVICES = 11;
+export const TRACK_DEVICES = 6;
 /** What Live calls it: a rack by its own name ("Bending Boom"), anything else by what it is. */
 const deviceKey = (d: DeviceInfo, lit: boolean): KeyModel =>
   ({ title: compact(d.rack ? d.name : d.type, 22), lit, label: !d.active ? "Off" : d.rack ? "Rack" : "" });
@@ -215,6 +215,10 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
   }
 
   override hasLong(ctx: Ctx): boolean { return this.fn(ctx) === "macros"; }
+  override hasDouble(ctx: Ctx): boolean {
+    const slot = this.fn(ctx) === "open" ? this.listSlot(ctx) : null;
+    return !!slot && "i" in slot;
+  }
 
   override render(ctx: Ctx): KeyModel {
     const s = this.live.state, l = this.live;
@@ -276,7 +280,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         if (!slot) break;
         if ("go" in slot) { this.listed.page = slot.to; registry.schedule(); break; }
         l.selectDevice(slot.i);
-        openPage(ctx, PAGES.device);
+        if (g === "double") openPage(ctx, PAGES.device);
         break;
       }
       case "list-prev": l.moveDevicePage(-1); break;

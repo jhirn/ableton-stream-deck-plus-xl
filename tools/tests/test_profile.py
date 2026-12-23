@@ -33,7 +33,7 @@ class Pages(unittest.TestCase):
         k = what(doc)
         self.assertEqual([k[p][1] for p in ("0,1", "5,0", "6,0")],
                          [{"fn": "macros"}, {"fn": "plugin-window"}, {"fn": "hotswap"}])
-        self.assertEqual((k["0,3"], k["4,2"]), (("bank", {"bank": 0}), ("device", {"fn": "slot", "slot": 4})))
+        self.assertEqual((k["0,3"], "4,2" in k), (("bank", {"bank": 0}), False))
         self.assertEqual(what(doc, "Encoder")["4,0"], ("param-dial", {"slot": 4}))
 
     def test_returns(self):
@@ -47,9 +47,10 @@ class Pages(unittest.TestCase):
         self.assertEqual(k["1,1"], ("transport", {"fn": "freeze"}))
         self.assertEqual(k["6,1"], ("transport", {"fn": "back-to-arranger"}))
         self.assertEqual(k["0,0"], ("track", {"fn": "mute", "track": "selected"}))
-        listed = [k[f"{c},{r}"] for r in (2, 3) for c in range(1, 7)][:11]
-        self.assertEqual(listed, [("device", {"fn": "open", "slot": i}) for i in range(11)])
-        self.assertIn("TRACK_DEVICES = 11;", (keys.ROOT / "plugin/src/actions/keys.ts").read_text())
+        listed = [k[f"{c},3"] for c in range(1, 7)]
+        self.assertEqual(listed, [("device", {"fn": "open", "slot": i}) for i in range(6)])
+        self.assertEqual(k["1,2"][0], "insert")
+        self.assertIn("TRACK_DEVICES = 6;", (keys.ROOT / "plugin/src/actions/keys.ts").read_text())
 
     def test_main(self):
         doc = pages.build(pages.MAIN)
@@ -94,7 +95,7 @@ class Pages(unittest.TestCase):
 class Insert(unittest.TestCase):
     def test_insert_key_opens_the_page_and_knows_the_way_back(self):
         for page in (pages.MAIN, pages.TRACK, pages.DEVICE):
-            self.assertEqual(what(pages.build(page))["6,3"], ("insert", {"fn": "open", "page": page - 1}))
+            self.assertEqual(what(pages.build(page))["1,2" if page == pages.TRACK else "6,3"], ("insert", {"fn": "open", "page": page - 1}))
         cells = what(pages.build(pages.INSERT))
         self.assertEqual((len(cells), cells["8,3"], cells["0,1"][1]["n"]), (36, ("insert", {"fn": "cell", "n": 35}), 9))
         self.assertIn(f"INSERT_PAGE = {pages.INSERT - 1};", (keys.ROOT / "plugin/src/actions/insert.ts").read_text())

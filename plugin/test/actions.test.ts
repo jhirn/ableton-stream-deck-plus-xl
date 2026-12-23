@@ -365,7 +365,7 @@ test("touch and hold on a marker renames or deletes it through the window; cance
   assert.equal(await live.renameMarker(), false);
 });
 
-test("track page device list: opens a device, pages past eleven, starts over on another track", () => {
+test("track page device list: press selects, double opens; pages past six, starts over on another track", () => {
   const { live, sent } = setup();
   live.state.connected = true;
   const fill = (n: number, trackRef: string) => { live.state.devices = { ...live.state.devices, trackRef, selected: 0,
@@ -373,12 +373,16 @@ test("track page device list: opens a device, pages past eleven, starts over on 
   const k = new DeviceKey(live), at = (slot: number) => ctx({ fn: "open", slot }), show = (i: number) => k.render(at(i)) as any;
   fill(3, "t:0");
   assert.deepEqual([show(0).lit, show(1).label, show(2).title, show(3).blank], [true, "Off", "Dev 2", true]);
-  k.gesture({ ...at(2), action: { device: { id: "deck" } } as never }, "press");
-  assert.deepEqual(sent.at(-1), { address: "/live/ext/device/select", args: [2] });
-  fill(14, "t:0");
-  assert.deepEqual([show(10).glyph, show(10).label], ["right", "2/2"]);
-  k.gesture(at(10), "press");
-  assert.deepEqual([show(0).glyph, show(1).title, show(4).title, show(5).blank], ["left", "Dev 10", "Dev 13", true]);
-  fill(14, "t:1");
+  let opened = 0;
+  const key = { ...at(2), action: { get device() { opened++; return { id: "deck" }; } } as never };
+  k.gesture(key, "press");
+  assert.deepEqual([sent.at(-1), opened], [{ address: "/live/ext/device/select", args: [2] }, 0], "a press stays on Track");
+  k.gesture(key, "double");
+  assert.deepEqual([sent.at(-1)!.args, opened], [[2], 1]);
+  fill(8, "t:0");
+  assert.deepEqual([show(5).glyph, show(5).label, k.hasDouble(at(4)), k.hasDouble(at(5))], ["right", "2/2", true, false]);
+  k.gesture(at(5), "press");
+  assert.deepEqual([show(0).glyph, show(1).title, show(3).title, show(4).blank], ["left", "Dev 5", "Dev 7", true]);
+  fill(8, "t:1");
   assert.equal(show(0).title, "Dev 0");
 });
