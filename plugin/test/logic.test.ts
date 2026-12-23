@@ -167,8 +167,8 @@ test("acceleration: slow turns are exact, fast ones cover ground, slowing or tur
   assert.deepEqual(turn(a, 0, 100, 10), Array(10).fill(1));                 // 10 clicks a second
   const fast = turn(a, 2000, 20, 20);                                        // 50 clicks a second
   assert.equal(fast[0], 1);
-  assert.ok(fast.at(-1)! >= 7 && fast.every((n, i) => i === 0 || n >= fast[i - 1]), String(fast));
+  assert.ok(fast.at(-1)! >= 14 && fast.every((n, i) => i === 0 || n >= fast[i - 1]), String(fast));
   assert.equal(a.steps(-1, 2390), -1);
   assert.equal(a.steps(1, 2700), 1);
-  assert.equal(new Accelerator().steps(40, 0), 40 * 16);                     // capped
+  assert.equal(new Accelerator().steps(40, 0), 40 * 32);                     // capped
 });

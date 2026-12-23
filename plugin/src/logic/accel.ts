@@ -3,7 +3,7 @@
  * SLOW clicks a second every click is one step, exactly; faster turns count each click several times, always whole
  * steps, so the target stays on the grid. Turning back or slowing down is exact again at once.
  */
-const WINDOW = 150, SLOW = 15, GAIN = 5, MAX = 16;       // ms, clicks/s, clicks/s per extra step, steps per click
+const WINDOW = 150, SLOW = 13, GAIN = 6, CURVE = 1.5, MAX = 32;       // ms, clicks/s, clicks/s, exponent, steps per click
 
 export class Accelerator {
   private recent: { t: number; n: number }[] = [];
@@ -13,6 +13,6 @@ export class Accelerator {
     this.recent = this.recent.filter((r) => now - r.t < WINDOW && Math.sign(r.n) === Math.sign(ticks));
     this.recent.push({ t: now, n: ticks });
     const speed = this.recent.reduce((sum, r) => sum + Math.abs(r.n), 0) * 1000 / WINDOW;
-    return ticks * Math.min(MAX, 1 + Math.max(0, Math.round((speed - SLOW) / GAIN)));
+    return ticks * Math.min(MAX, 1 + Math.round((Math.max(0, speed - SLOW) / GAIN) ** CURVE));
   }
 }
