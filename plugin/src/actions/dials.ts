@@ -35,9 +35,9 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
     return (ctx.settings.fn as SongFn) ?? "position";
   }
 
-  override hasDouble(ctx: Ctx): boolean { return this.fn(ctx) === "position" || this.fn(ctx) === "zoom"; }
+  override hasDouble(ctx: Ctx): boolean { return ["position", "zoom", "device"].includes(this.fn(ctx)); }
 
-  override hasLong(ctx: Ctx): boolean { return this.hasDouble(ctx); }
+  override hasLong(ctx: Ctx): boolean { return this.hasDouble(ctx) && this.fn(ctx) !== "device"; }
 
   private timeline(playhead: number): DialModel["timeline"] {
     const { song, timeline: t } = this.live.state;
@@ -159,11 +159,16 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       else if (ctx.local.vertical) ctx.local.one = !ctx.local.one;       // zoom all tracks ⇄ the selected one
       return;
     }
+    if (this.fn(ctx) === "device") {
+      const shown = l.state.devices.selected >= 0;
+      if (g === "press") l.device("toggle_active");
+      else if (g === "double" && shown) l.device("delete");
+      return;
+    }
     if (g !== "press") return;
     switch (this.fn(ctx)) {
       case "loop": case "loop-length": l.toggleSong("loop"); break;
       case "tempo": l.song("tap_tempo"); break;
-      case "device": l.device("toggle_active"); break;
       case "track": l.osc.send("/live/ext/view/show", "Detail/DeviceChain"); break;
       case "browse": l.toggleHotswap(); break;
       default: break;

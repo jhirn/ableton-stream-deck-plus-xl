@@ -969,9 +969,11 @@ class ExtHandler(AbletonOSCHandler):
             d.view.is_collapsed = not d.view.is_collapsed
 
     def device_delete(self, p):
+        """Only a device on the track itself: the deck doesn't name one inside a rack, so it mustn't delete it."""
         t, d = self.selected_track(), self.selected_device()
-        if d is not None:
-            t.delete_device(self.device_index(t, d))
+        i = self.device_index(t, d) if d is not None else -1
+        if i >= 0:
+            t.delete_device(i)
 
     # -----------------------------------------------------------------------------------------
     # Parameter banks

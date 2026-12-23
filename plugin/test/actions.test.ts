@@ -408,3 +408,18 @@ test("a key that appeared before its device was known still takes a hold", async
   assert.deepEqual(got, ["long"]);
   k.onWillDisappear({ action } as any);
 });
+
+test("device dial: press switches it on or off, double-press deletes the device it names", () => {
+  const { live, sent } = setup();
+  const d = new SongDial(live), c = ctx({ fn: "device" });
+  assert.deepEqual([d.hasLong(c), d.hasDouble(c)], [false, true]);
+  live.state.devices = { ...live.state.devices, trackRef: "t:0", selected: 0, list: [{ type: "Reverb", name: "Reverb", rack: false, active: true }] };
+  d.gesture(c, "press");
+  assert.equal(sent.at(-1)!.address, "/live/ext/device/toggle_active");
+  d.gesture(c, "double");
+  assert.equal(sent.at(-1)!.address, "/live/ext/device/delete");
+  live.state.devices.selected = -1;
+  const n = sent.length;
+  d.gesture(c, "double");
+  assert.equal(sent.length, n, "nothing named, nothing deleted");
+});

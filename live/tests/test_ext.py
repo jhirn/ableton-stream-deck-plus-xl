@@ -25,6 +25,17 @@ class PluginFormat(Base):
         self.assertEqual([of("Operator"), of("AuPluginDevice"), of("PluginDevice")], ["", "AU", "VST"])
 
 
+class DeleteDevice(Base):
+    def test_deletes_the_selected_device_but_never_for_one_inside_a_rack(self):
+        a, b, inner, gone = object(), object(), object(), []
+        track = types.SimpleNamespace(devices=[a, b], delete_device=gone.append)
+        self.h.selected_track = lambda: track
+        for d in (b, inner, None):
+            self.h.selected_device = lambda d=d: d
+            self.h.device_delete(())
+        self.assertEqual(gone, [1])
+
+
 class Selection(Base):
     def test_new_track_is_reported_selected_even_when_live_notifies_mid_insert(self):
         self.osc.call("/live/ext/view/start_listen/selected_track")
