@@ -27,8 +27,8 @@ The **Plugin Scanner** reads Live's own browser and builds your Insert pages for
 - **A channel strip in one dial.** Volume, pan and every send: press to move on, double-press for 0 dB or −∞.
 - **Real metering on the touch strip.** Level, peak hold, clip and stereo balance, behind the fader you're moving.
 - **Navigate the Arrangement by hand.** Spin the dial to fly through the song, or turn it slowly to land on the exact
-  grid line. Jump by bar or locator, and tap the touch strip to start from there. Double-press to add or remove a
-  locator, touch and hold to rename it. Scroll, zoom and drag the loop, all from the deck.
+  grid line. Jump by bar or locator, and press to start from there. Double-press for marker mode: there a press adds or
+  removes a locator. Hold to rename it. Scroll, zoom and drag the loop, all from the deck.
 
 ### 🎨 Looks like Live, because it asks Live
 

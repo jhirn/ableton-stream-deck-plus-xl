@@ -94,6 +94,13 @@ export class GestureDetector {
     this.longFired = this.longDue = false;
   }
 
+  /** Stop waiting for a second press: the first one counts now. */
+  settle(): void {
+    if (!this.waitingSecond) return;
+    this.cancelDouble();
+    this.onGesture("press");
+  }
+
   dispose(): void {
     if (this.longTimer !== undefined) this.o.clearTimeout(this.longTimer);
     this.cancelDouble();

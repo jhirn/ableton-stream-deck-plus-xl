@@ -58,7 +58,7 @@ test("main/cue dial: press switches target, double toggles unity", () => {
   assert.ok(Math.abs((sent.at(-1)!.args[1] as number) - 0.85) < 1e-6);
 });
 
-test("song dial: playhead scrubs by the visible grid and never plays; press = markers, double = add/remove marker, tap = start here; tempo turns", () => {
+test("song dial: playhead scrubs by the visible grid and never plays; press = start here, or add/remove in marker mode; double = mode, long = rename; tempo turns", () => {
   const { live, sent, push } = setup();
   const d = new SongDial(live), c = ctx({ fn: "position" }), last = () => [sent.at(-1)!.address, ...sent.at(-1)!.args];
   const step = "/live/ext/song/start_point/step";
@@ -67,12 +67,21 @@ test("song dial: playhead scrubs by the visible grid and never plays; press = ma
   d.rotate(c, -1, true);
   assert.deepEqual(last(), [step, "bar", -1]);
   const n = sent.length;
+  d.gesture(c, "double");
+  assert.equal(sent.length, n, "a double press only changes what turning does");
+  d.gesture(c, "double");
   d.gesture(c, "press");
-  assert.equal(sent.length, n, "a press only changes what turning does");
+  assert.deepEqual(last(), ["/live/ext/song/start_point/here"], "playhead mode");
+  d.gesture(c, "double");
   d.rotate(c, 1, false);
   assert.deepEqual(last(), [step, "marker", 1]);
-  d.gesture(c, "double");
-  assert.deepEqual(last(), ["/live/ext/song/marker/toggle"]);
+  d.gesture(c, "press");
+  assert.deepEqual(last(), ["/live/ext/song/marker/toggle"], "marker mode");
+  let renames = 0;
+  live.renameMarker = async () => { renames++; return true; };
+  assert.ok(d.hasLong(c));
+  d.gesture(c, "long");
+  assert.equal(renames, 1);
   assert.ok(!sent.some((m) => /play/.test(m.address) && !/listen/.test(m.address)));
   const f = (value: number) => ({ type: "f" as const, value });
   push("/live/ext/song/get/timeline", [f(4), f(64), "Verse", f(4), "Chorus", f(32)]);

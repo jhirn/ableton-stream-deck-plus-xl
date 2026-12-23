@@ -37,6 +37,8 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
 
   override hasDouble(ctx: Ctx): boolean { return this.fn(ctx) === "position" || this.fn(ctx) === "zoom"; }
 
+  override hasLong(ctx: Ctx): boolean { return this.fn(ctx) === "position"; }
+
   private timeline(playhead: number): DialModel["timeline"] {
     const { song, timeline: t } = this.live.state;
     const loop = { start: song.loop_start ?? 0, end: (song.loop_start ?? 0) + (song.loop_length ?? 0), on: !!song.loop };
@@ -143,11 +145,16 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
 
   override gesture(ctx: Ctx, g: Gesture): void {
     const l = this.live;
-    if (g === "double" && this.fn(ctx) === "position") l.toggleMarker();
+    if (this.fn(ctx) === "position") {
+      if (g === "double") ctx.local.markers = !ctx.local.markers;       // turn by the visible grid ⇄ from marker to marker
+      else if (g === "long") this.rename(ctx);
+      else if (ctx.local.markers) l.toggleMarker();
+      else l.startHere();
+      return;
+    }
     if (g === "double" && this.fn(ctx) === "zoom") void l.fit(ctx.local.vertical ? "v" : "h");
     if (g !== "press") return;
     switch (this.fn(ctx)) {
-      case "position": ctx.local.markers = !ctx.local.markers; break;   // turn by the visible grid ⇄ from marker to marker
       case "zoom": ctx.local.vertical = !ctx.local.vertical; break;
       case "loop": case "loop-length": l.toggleSong("loop"); break;
       case "tempo": l.song("tap_tempo"); break;
@@ -158,13 +165,18 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
     }
   }
 
-  /** Pressing changes what turning does; touching acts. Playhead: tap = start here, hold = rename the marker.
+  /** Rename the marker the playhead is stopped on; the dial flashes a warning if there is none. */
+  private rename(ctx: Ctx): void {
+    void this.live.renameMarker().then((on) => { if (!on && ctx.action.isDial()) void ctx.action.showAlert(); });
+  }
+
+  /** Playhead: tap = start here in either mode, hold = rename the marker.
    *  Scroll: tap = zoom all tracks or only this one (vertical), hold = fit. */
   override tap(ctx: Ctx, hold: boolean): void {
     const l = this.live;
     switch (this.fn(ctx)) {
       case "position":
-        if (hold) void l.renameMarker().then((on) => { if (!on && ctx.action.isDial()) void ctx.action.showAlert(); });
+        if (hold) this.rename(ctx);
         else l.startHere();
         break;
       case "zoom":

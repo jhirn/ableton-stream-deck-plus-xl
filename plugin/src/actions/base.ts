@@ -119,6 +119,7 @@ export abstract class LiveAction<S extends Settings = Settings> extends Singleto
       ctx.rotatedWhileDown = true;
       ctx.gesture.cancel();
     }
+    ctx.gesture.settle();                             // a press just before the turn belongs to where the dial was
     this.safe(() => this.rotate(ctx, ev.payload.ticks, ev.payload.pressed));
   }
 

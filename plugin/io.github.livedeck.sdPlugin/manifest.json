@@ -52,7 +52,7 @@
         "StackColor": "#7aa0ff",
         "TriggerDescription": {
           "Rotate": "Move or adjust · hold and turn: bars, zoom or fine",
-          "Push": "Playhead: grid/markers · double: add/remove marker · Scroll: direction",
+          "Push": "Playhead: start here, or add/remove marker · double: marker mode · hold: rename · Scroll: direction",
           "Touch": "Playhead: start here · hold: rename marker · Scroll: all/this track · hold: fit"
         }
       }

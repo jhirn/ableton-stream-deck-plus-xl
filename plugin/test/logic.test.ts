@@ -39,6 +39,14 @@ test("gestures: single press waits for the double window", () => {
   assert.deepEqual(got, ["press"]);
 });
 
+test("gestures: turning right after a press makes it count at once, and only once", () => {
+  const { d, c, got } = detector();
+  d.down(); c.advance(50); d.up(); d.settle();
+  assert.deepEqual(got, ["press"]);
+  d.settle(); c.advance(500);
+  assert.deepEqual(got, ["press"]);
+});
+
 test("gestures: double press", () => {
   const { d, c, got } = detector();
   d.down(); c.advance(50); d.up(); c.advance(100); d.down(); c.advance(50); d.up();
