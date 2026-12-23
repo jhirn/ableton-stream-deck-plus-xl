@@ -54,7 +54,7 @@ class Track(Observable):
         super().__init__(name=name, mute=False, solo=False, arm=False, current_monitoring_state=1, color=0,
                          color_index=0, is_frozen=False, has_midi_input=midi, is_foldable=False, has_audio_output=not midi, can_be_armed=not master,
                          output_meter_level=0.0, output_meter_left=0.0, output_meter_right=0.0, devices=[],
-                         clip_slots=[], arrangement_clips=[])
+                         clip_slots=[], arrangement_clips=[], group_track=None, fold_state=0)
         object.__setattr__(self, "mixer_device", types.SimpleNamespace(
             volume=Param("Volume", 0.85), panning=Param("Pan", 0.0, -1.0, 1.0), sends=[], cue_volume=Param("Cue", 0.85)))
         object.__setattr__(self, "view", Observable(selected_device=None))
@@ -63,13 +63,23 @@ class Track(Observable):
         return "<Track %s>" % self.name
 
 
+class SongView(Observable):
+    def __setattr__(self, name, value):
+        group = value.group_track if name == "selected_track" else None
+        while group:
+            if group.fold_state:
+                raise RuntimeError("The given Track is invisible")
+            group = group.group_track
+        super().__setattr__(name, value)
+
+
 class Song(Observable):
     def __init__(self, names):
         super().__init__(tracks=[Track(n) for n in names], return_tracks=[Track("A-Reverb")], cue_points=[],
                          start_time=0.0, current_song_time=0.0, is_playing=False, record_mode=False, last_event_time=64.0, song_length=128.0,
                          loop_start=8.0, loop_length=16.0, signature_numerator=4, signature_denominator=4)
         object.__setattr__(self, "master_track", Track("Main", master=True))
-        object.__setattr__(self, "view", Observable(selected_track=self.tracks[0]))
+        object.__setattr__(self, "view", SongView(selected_track=self.tracks[0]))
         object.__setattr__(self, "notify_selection_mid_insert", True)
         object.__setattr__(self, "visible_grid", None)
         object.__setattr__(self, "nothing_selected", False)

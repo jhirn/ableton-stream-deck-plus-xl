@@ -38,6 +38,24 @@ class Selection(Base):
         self.assertEqual(self.selected()[0], "t:4")
 
 
+    def test_collapsed_groups_open_while_the_selection_is_inside(self):
+        outer, inner, deep, after = self.song.tracks                       # 1 > 2 > 3, and 4 outside
+        inner.group_track, deep.group_track = outer, inner
+        outer.fold_state = inner.fold_state = 1
+        seen = []
+        for d in (1, 1, 1, -1, -1, -1):
+            self.osc.call("/live/ext/view/select_track_delta", d)
+            seen.append((self.song.view.selected_track.name, outer.fold_state, inner.fold_state))
+        self.assertEqual(seen, [("2", 0, 1), ("3", 0, 0), ("4", 1, 1), ("3", 0, 0), ("2", 0, 1), ("1", 1, 1)])
+
+    def test_a_group_the_user_opened_stays_open(self):
+        outer, inside = self.song.tracks[:2]
+        inside.group_track = outer
+        self.osc.call("/live/ext/view/set/selected_track", "t:1")
+        self.osc.call("/live/ext/view/set/selected_track", "t:3")
+        self.assertEqual(outer.fold_state, 0)
+
+
 class TrackListeners(Base):
     def test_listeners_rebind_to_the_track_now_at_that_index(self):
         self.osc.call("/live/ext/track/start_listen/solo", "t:3")

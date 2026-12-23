@@ -90,6 +90,7 @@ class ExtHandler(AbletonOSCHandler):
         self.last_ping = None            # client lease: listeners are dropped when the client stops pinging
         self.alive = True
         self.marker = {"at": 0.0, "live": 0.0, "playing": False, "stopped": 0.0, "later": None}     # follow_start
+        self.opened = []                                     # collapsed groups we opened to reach a track inside
         self.arr = {"at": 0.0, "set": 0.0,                                   # where
                     "grid": None, "moved": 0.0, "probing": False, "pending": 0}      # grid_step
         self.bank_index = 0
@@ -639,7 +640,27 @@ class ExtHandler(AbletonOSCHandler):
         changed()
 
     def set_selected_track(self, p):
-        self.song.view.selected_track = self.track(p[0])
+        self.select(self.track(p[0]))
+
+    def select(self, track):
+        """Live refuses a track inside a collapsed group ("The given Track is invisible"): open its groups first, and
+        collapse the ones we opened again once the selection is outside them."""
+        inside, group = [], getattr(track, "group_track", None)
+        while group:
+            inside.append(group)
+            group = getattr(group, "group_track", None)
+        for group in reversed(inside):                       # outermost first
+            if group.fold_state:
+                group.fold_state = 0
+                self.opened.append(group)
+        self.song.view.selected_track = track
+        leave = [g for g in self.opened if g not in inside]
+        self.opened = [g for g in self.opened if g in inside]
+        for group in reversed(leave):
+            try:
+                group.fold_state = 1
+            except Exception:                                # deleted meanwhile
+                pass
 
     def select_track_delta(self, p):
         delta = int(p[0])
@@ -647,7 +668,7 @@ class ExtHandler(AbletonOSCHandler):
         cur = self.ref_of(self.selected_track())
         ref = U.step_ref(cur, delta, len(self.song.tracks), len(self.song.return_tracks), include_returns)
         if ref:
-            self.song.view.selected_track = self.track(ref)
+            self.select(self.track(ref))
 
     def view_toggle(self, p):
         """(name) shows/hides a view; (name, other) switches between two views."""
@@ -768,7 +789,7 @@ class ExtHandler(AbletonOSCHandler):
         at = sel[1] + 1 if sel[0] == "track" else -1
         fn = self.song.create_midi_track if kind == "midi" else self.song.create_audio_track
         fn(at)
-        self.song.view.selected_track = self.song.tracks[at if at >= 0 else len(self.song.tracks) - 1]
+        self.select(self.song.tracks[at if at >= 0 else len(self.song.tracks) - 1])
         self.push_selected_track()          # Live may have notified mid-insert; send the settled selection
 
     def track_nudge(self, prop, p):
