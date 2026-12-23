@@ -35,7 +35,7 @@ Requirements: macOS 12+, Stream Deck 7.1+ (Stream Deck + XL), Ableton Live 11 or
 4. **Keystroke permission (optional).** Undo History (hold Undo), plug-in windows, Wrap in Rack, Take Lanes and
    Mixer view have no API in Live, so those keys send Live's shortcut; Freeze, Flatten and Computer MIDI Keyboard
    click Live's (English) menu items. macOS asks once to let Stream Deck control
-   your computer (Privacy & Security → Accessibility; on macOS 27.3+, also "System & App Protection Override").
+   your computer (Privacy & Security → Accessibility; on macOS 27.3+, "System & App Protection Override" instead).
 
 LiveDeck replaces a stock AbletonOSC install: both use UDP port 11000, so don't select both as control surfaces.
 Live Deck binds UDP 11001 (AbletonOSC's reply port), so quit other AbletonOSC clients. Manual install of the

@@ -88,7 +88,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       }
       case "zoom":
         return { title: this.live.scroller.denied ? "Zoom" : "Scroll", icon: "zoom", value: ctx.local.vertical ? "Vertical" : "Horizontal",
-          hint: this.live.scroller.denied ? "Scroll needs Accessibility"
+          hint: this.live.scroller.denied ? "Scroll needs permission"
             : !ctx.local.vertical ? "Hold and turn: zoom" : ctx.local.all ? "Hold and turn: all tracks" : "Hold and turn: this track" };
       case "scroll":
         return { title: "Scroll", icon: "follow", value: "View", hint: "Hold: up and down" };

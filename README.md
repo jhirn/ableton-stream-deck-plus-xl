@@ -93,7 +93,8 @@ surface into Live's User Library. (No profile? Double-click `Live Deck.streamDec
 Surface, with Input and Output set to **None**.
 
 A few keys have no equivalent in Live's API and send a shortcut or a menu click instead. macOS asks for permission the
-first time. Scrolling the Arrangement needs Accessibility switched on for Stream Deck.
+first time. Scrolling the Arrangement needs one more, which macOS asks for when you first turn that dial: Accessibility for
+Stream Deck, or from macOS 27.3 System & App Protection Override (both under Privacy & Security).
 
 ### Change the layout
 

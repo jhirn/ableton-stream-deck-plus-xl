@@ -1,16 +1,20 @@
 /**
  * Scrolls Live's Arrangement. The Live API has no call for it, so this sends Live's window the same scroll events a
- * trackpad would: straight to Live, without moving the pointer or bringing Live forward. macOS wants Accessibility
- * permission for Stream Deck for that, also where the keystrokes (sent by System Events) work without it.
+ * trackpad would: straight to Live, without moving the pointer or bringing Live forward. macOS wants a
+ * permission for Stream Deck for that, also where the keystrokes (sent by System Events) work without it: Accessibility,
+ * or from macOS 27.3 "System & App Protection Override". The first turn of the dial makes macOS ask for it.
  *
  * One small script stays open while in use, so a turn of the dial doesn't wait for a program to start.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 
-/** Reads "dx dy" lines (points); answers "ok" or "denied" (macOS doesn't allow it) once. "0 0" only asks. */
+/** Reads "dx dy" lines (points); answers "ok" or "denied" (macOS doesn't allow it) once, with what macOS says about
+ *  each permission, for the log. A turn makes macOS show its request; "0 0" only looks. */
 export const SCROLL_SCRIPT = `
 ObjC.import("Cocoa");
 ObjC.bindFunction("CGPreflightPostEventAccess", ["bool", []]);
+ObjC.bindFunction("CGRequestPostEventAccess", ["bool", []]);
+ObjC.bindFunction("AXIsProcessTrusted", ["bool", []]);
 ObjC.bindFunction("CGEventCreateScrollWheelEvent2", ["void *", ["void *", "int", "unsigned int", "int", "int", "int"]]);
 ObjC.bindFunction("CGEventSetLocation", ["void", ["void *", "CGPoint"]]);
 ObjC.bindFunction("CGEventSetIntegerValueField", ["void", ["void *", "int", "long long"]]);
@@ -52,16 +56,16 @@ function run() {
   for (;;) {
     const d = input.availableData;
     if (Number(d.length) === 0) return;                    // the plugin closed it or is gone
-    const ok = $.CGPreflightPostEventAccess();
-    if (!told) say(ok ? "ok" : "denied");
-    told = true;
-    if (!ok) continue;
     let dx = 0, dy = 0;
     for (const l of $.NSString.alloc.initWithDataEncoding(d, 4).js.trim().split("\\n")) {
       const [x, y] = l.split(" ").map(Number);
       dx += x || 0; dy += y || 0;
     }
-    if (dx || dy) scroll(dx, dy);
+    let ok = $.CGPreflightPostEventAccess();
+    if (!ok && !told && (dx || dy)) ok = $.CGRequestPostEventAccess();
+    if (!told) say(ok ? "ok" : "denied (send events: no, control apps: " + ($.AXIsProcessTrusted() ? "yes" : "no") + ")");
+    told = true;
+    if (ok && (dx || dy)) scroll(dx, dy);
   }
 }
 `;
@@ -108,7 +112,7 @@ export class Scroller {
       if (denied === this.denied) return;
       this.denied = denied;
       this.asked = Date.now();
-      this.log(denied ? "scrolling needs Accessibility permission for Stream Deck; the dial zooms instead" : "scrolling allowed");
+      this.log(denied ? `scrolling needs a macOS permission for Stream Deck; the dial zooms instead: ${String(d).trim()}` : "scrolling allowed");
       this.changed();
     });
     c.stderr?.on("data", (d) => this.log(`scroll: ${String(d).trim()}`));
