@@ -55,8 +55,11 @@ class Pages(unittest.TestCase):
     def test_main(self):
         doc = pages.build(pages.MAIN)
         k = what(doc)
-        self.assertEqual((k["0,0"][1], k["0,2"][1], k["0,3"][1]), ({"fn": "link"}, {"fn": "automation-mode"}, {"fn": "midi-keyboard"}))
-        self.assertEqual(k["7,3"], ("command", {"press": "undo", "long": "undo-history"}))
+        self.assertEqual([k[p][1]["fn"] for p in ("0,0", "0,2", "0,3")], ["link", "automation-mode", "midi-keyboard"])
+        bare = {v.get("fn") for kind, v in k.values() if kind in ("transport", "command") and "title" not in v}
+        self.assertEqual(bare, {"play", "stop", "record", "link"})           # link is text already
+        self.assertNotIn("title", what(pages.build(pages.TRACK))["7,3"][1])
+        self.assertEqual(k["7,3"], ("command", {"press": "undo", "long": "undo-history", "title": "Undo"}))
         d = what(doc, "Encoder")
         self.assertEqual((d["1,0"][1]["fn"], d["4,0"][0], d["5,0"][0]), ("zoom", "mixer-dial", "meter-dial"))
 
@@ -87,7 +90,7 @@ class Pages(unittest.TestCase):
         src = (keys.ROOT / "plugin/src/live/commands.ts").read_text()
         for page in pages.NAMES:
             for kind, s in what(pages.build(page)).values():
-                names = [s["fn"]] if kind == "transport" else list(s.values()) if kind == "command" else []
+                names = [s["fn"]] if kind == "transport" else [v for g, v in s.items() if g != "title"] if kind == "command" else []
                 for name in names:
                     self.assertTrue(f'"{name}":' in src or f"\n  {name}:" in src, name)
 

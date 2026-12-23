@@ -40,8 +40,9 @@ def mode_block(page, home=None):
 STATE = ("mute", "monitor", "solo", "arm")
 
 
-def undo_redo():
-    return {(7, 3): command("undo", long="undo-history"), (8, 3): transport("redo")}
+def undo_redo(titles=False):
+    t = lambda title: {"title": title} if titles else {}
+    return {(7, 3): command("undo", long="undo-history", **t("Undo")), (8, 3): transport("redo", **t("Redo"))}
 
 
 def transport_keys(top=False):
@@ -50,13 +51,21 @@ def transport_keys(top=False):
     return dict(zip(spots, map(transport, ("play", "stop", "record"))))
 
 
+# Captions under Main's icons (Play, Stop and Record go without)
+MAIN_TITLES = {"metronome": "Metronome", "follow": "Follow", "loop": "Loop", "punch-in": "Punch In",
+               "punch-out": "Punch Out", "automation-mode": "Automation", "draw-mode": "Draw",
+               "automation-arm": "Automation Arm", "re-enable-automation": "Re-Enable", "midi-keyboard": "MIDI Keys",
+               "capture": "Capture MIDI", "overdub": "Overdub", "session-record": "Session Rec"}
+
+
 def main_page():
     """One job per row: time and view, then (under the transport) loop and punch, automation, recording."""
     rows = [["link", "metronome", "follow"],
             [None, None, None, None, "loop", "punch-in", "punch-out"],
             ["automation-mode", "draw-mode", "automation-arm", "re-enable-automation"],
             ["midi-keyboard", "capture", "overdub", "session-record"]]
-    keys = {(c, r): transport(fn) for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}
+    keys = {(c, r): transport(fn, **({"title": MAIN_TITLES[fn]} if fn in MAIN_TITLES else {}))
+            for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}
     keys.update(transport_keys(top=True))
     dials = [song_dial("track"), song_dial("zoom"), song_dial("position"), song_dial("loop"), mixer_dial("selected"),
              meter_dial("m")]
@@ -127,4 +136,4 @@ def build(page, home=None):
     keys, dials = PAGES[page]()
     if page in (MAIN, TRACK, DEVICE):
         keys[(1, 2) if page == TRACK else (6, 3)] = insert("open", page=page - 1)                   # comes back to this page
-    return manifest({**undo_redo(), **keys, **mode_block(page, home)}, dials, NAMES[page])
+    return manifest({**undo_redo(titles=page == MAIN), **keys, **mode_block(page, home)}, dials, NAMES[page])

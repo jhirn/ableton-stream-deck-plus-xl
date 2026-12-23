@@ -25,7 +25,7 @@ def action(kind, settings, name):
     return _raw(f"{PLUGIN['UUID']}.{kind}", name, dict(PLUGIN), settings, {"ShowTitle": False})
 
 
-def transport(fn):              return action("transport", {"fn": fn}, "Transport")
+def transport(fn, **more):      return action("transport", {"fn": fn, **more}, "Transport")
 def track(fn, ref):             return action("track", {"fn": fn, "track": ref}, "Track Key")
 def device(fn, **more):         return action("device", {"fn": fn, **more}, "Device Key")
 def bank(n):                    return action("bank", {"bank": n}, "Parameter Bank")
