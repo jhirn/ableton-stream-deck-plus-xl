@@ -79,7 +79,7 @@ export class InsertView {
     out[0] = { kind: "up" };
     out[8] = { kind: "rescan" };
     if (!this.family) {
-      FAMILIES.forEach((family, i) => { out[10 + i] = { kind: "family", family }; });
+      FAMILIES.forEach((family, i) => { out[1 + i] = { kind: "family", family }; });
       return out;
     }
     const groups = this.groups(), names = [...groups.keys()];

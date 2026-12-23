@@ -36,7 +36,7 @@ test("insert page: families, then everything A-Z under the type filters", () => 
   const v = new InsertView(catalog);
   v.open(3);
   assert.equal(v.host, 3);
-  assert.deepEqual(v.cells().flatMap((c) => (c.kind === "family" ? [c.family] : [])), ["instruments", "fx", "midi"]);
+  assert.deepEqual(v.cells().slice(1, 4).map((c) => c.kind === "family" && c.family), ["instruments", "fx", "midi"]);
   v.show("fx");
   assert.deepEqual(top(v), ["Dynamics", "EQ", "", "", "", ""]);
   assert.equal(names(v)[0], "Comp");
