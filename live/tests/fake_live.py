@@ -74,6 +74,9 @@ class SongView(Observable):
 
 
 class Song(Observable):
+    def begin_undo_step(self): pass
+    def end_undo_step(self): pass
+
     def __init__(self, names):
         super().__init__(tracks=[Track(n) for n in names], return_tracks=[Track("A-Reverb")], cue_points=[],
                          start_time=0.0, current_song_time=0.0, is_playing=False, record_mode=False, last_event_time=64.0, song_length=128.0,

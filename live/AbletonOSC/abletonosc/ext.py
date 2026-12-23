@@ -6,7 +6,7 @@ Push messages (listeners) are sent to the default AbletonOSC response port (1100
 
 See live/README.md for the full address list.
 """
-import json, os, time, traceback
+import contextlib, json, os, time, traceback
 import Live
 from .handler import AbletonOSCHandler
 from . import ext_util as U
@@ -543,6 +543,16 @@ class ExtHandler(AbletonOSCHandler):
             at = U.step_grid(self.arr["at"], self.arr["grid"] or 4.0 / s.signature_denominator, n)
             self.move_playhead(at)
 
+    @contextlib.contextmanager
+    def undo_step(self):
+        """For edits that add, remove or move things. Live 12.4.17 doesn't record most of these for Undo when a script
+        makes them on its own; undoing past a device deleted that way crashed Live ("Unknown receiver")."""
+        self.song.begin_undo_step()
+        try:
+            yield
+        finally:
+            self.song.end_undo_step()
+
     # Live's set_or_delete_cue deletes a locator that is exactly at the position; otherwise it adds one on the nearest
     # line of the visible grid, or deletes the locator already on that line. Zooming in for the length of the call
     # makes that grid fine enough to hit the position; the zoom only shows once we return, so nothing moves on screen.
@@ -557,18 +567,21 @@ class ExtHandler(AbletonOSCHandler):
         if s.is_playing:
             bar = 4.0 * s.signature_numerator / s.signature_denominator
             if near is None or away(near) > max(bar, self.arr["grid"] or 0.0):
-                s.set_or_delete_cue()
+                with self.undo_step():
+                    s.set_or_delete_cue()
         elif near is not None and away(near) < 1e-3:
             if s.current_song_time != near.time:
                 s.current_song_time = near.time
-            s.set_or_delete_cue()
+            with self.undo_step():
+                s.set_or_delete_cue()
         else:
             view = self.app.view
             n = 0 if (self.arr["grid"] or 1.0) <= self.FINE else self.MARKER_ZOOM
             for _ in range(n):
                 view.zoom_view(NAV.right, "Arranger", False)
             try:
-                s.set_or_delete_cue()
+                with self.undo_step():
+                    s.set_or_delete_cue()
             finally:
                 for _ in range(n):
                     view.zoom_view(NAV.left, "Arranger", False)
@@ -783,12 +796,14 @@ class ExtHandler(AbletonOSCHandler):
         """params: 'midi' | 'audio' | 'return'. New tracks go after the selected track and get selected."""
         kind = str(p[0])
         if kind == "return":
-            self.song.create_return_track()
+            with self.undo_step():
+                self.song.create_return_track()
             return
         sel = U.parse_ref(self.ref_of(self.selected_track()) or "t:-1")
         at = sel[1] + 1 if sel[0] == "track" else -1
         fn = self.song.create_midi_track if kind == "midi" else self.song.create_audio_track
-        fn(at)
+        with self.undo_step():
+            fn(at)
         self.select(self.song.tracks[at if at >= 0 else len(self.song.tracks) - 1])
         self.push_selected_track()          # Live may have notified mid-insert; send the settled selection
 
@@ -941,9 +956,10 @@ class ExtHandler(AbletonOSCHandler):
         target = U.move_position(idx, delta, len(devs))
         if target == idx:
             return
-        self.song.move_device(d, t, target)
-        if delta > 0 and self.device_index(t, d) == idx and target + 1 <= len(devs):
-            self.song.move_device(d, t, target + 1)      # position counted before removal
+        with self.undo_step():
+            self.song.move_device(d, t, target)
+            if delta > 0 and self.device_index(t, d) == idx and target + 1 <= len(devs):
+                self.song.move_device(d, t, target + 1)      # position counted before removal
         self.song.view.select_device(d)
 
     def device_show_plugin_window(self, p):
@@ -969,9 +985,12 @@ class ExtHandler(AbletonOSCHandler):
             d.view.is_collapsed = not d.view.is_collapsed
 
     def device_delete(self, p):
-        """Off. In Live 12.4.17 a Track.delete_device from here left no step in the undo history: Undo didn't bring the
-        device back, and undoing past it to an older change of that device crashed Live ("Unknown receiver")."""
-        self.logger.warning("ext: deleting devices is off, it breaks Live's undo history")
+        """Only a device on the track itself: the deck doesn't name one inside a rack, so it mustn't delete it."""
+        t, d = self.selected_track(), self.selected_device()
+        i = self.device_index(t, d) if d is not None else -1
+        if i >= 0:
+            with self.undo_step():
+                t.delete_device(i)
 
     # -----------------------------------------------------------------------------------------
     # Parameter banks

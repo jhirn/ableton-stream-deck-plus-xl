@@ -26,12 +26,25 @@ class PluginFormat(Base):
 
 
 class DeleteDevice(Base):
-    def test_never_deletes(self):
-        gone, d = [], object()
-        self.h.selected_track = lambda: types.SimpleNamespace(devices=[d], delete_device=gone.append)
-        self.h.selected_device = lambda: d
-        self.h.device_delete(())
-        self.assertEqual(gone, [])
+    def test_deletes_the_selected_device_as_one_undo_step_but_never_one_inside_a_rack(self):
+        a, b, inner, log = object(), object(), object(), []
+        self.song.begin_undo_step = lambda: log.append("begin")
+        self.song.end_undo_step = lambda: log.append("end")
+        track = types.SimpleNamespace(devices=[a, b], delete_device=log.append)
+        self.h.selected_track = lambda: track
+        for d in (b, inner, None):
+            self.h.selected_device = lambda d=d: d
+            self.h.device_delete(())
+        self.assertEqual(log, ["begin", 1, "end"])
+
+    def test_the_undo_step_is_closed_when_live_refuses(self):
+        log = []
+        self.song.begin_undo_step = lambda: log.append("begin")
+        self.song.end_undo_step = lambda: log.append("end")
+        with self.assertRaises(RuntimeError):
+            with self.h.undo_step():
+                raise RuntimeError
+        self.assertEqual(log, ["begin", "end"])
 
 
 class Selection(Base):
