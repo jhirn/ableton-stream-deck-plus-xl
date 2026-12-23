@@ -205,8 +205,9 @@ export interface DialModel {
   svg?: string;
   /** Two-row display (Main/Cue): replaces value/progress. */
   rows?: { label: string; value: string; progress: number; active: boolean }[];
-  /** Track picker: every track's colour, the selected one opened as a folder tab around its name. */
-  picker?: { colors: string[]; index: number; color: string; kind: string };
+  /** Track picker: every track's colour, the selected one opened as a folder tab around its name. The last `pinned`
+   *  (returns and Main) stay at the right. */
+  picker?: { colors: string[]; pinned: number; index: number; color: string; kind: string };
   /** The Set as a line, in beats: loop, markers, start point, playhead. */
   timeline?: { start: number; end: number; playhead?: number; loop: { start: number; end: number; on: boolean }; markers: number[] };
 }
@@ -262,27 +263,61 @@ function scale(ticks: Tick[], y: number, x = X0, w = W): string {
   }).join("");
 }
 
+/** Tab width and gap in the track picker, largest first: the first pair that fits every track is used. */
+const TABS: [number, number][] = [[13, 3], [12, 3], [11, 3], [10, 3], [9, 2], [8, 2], [7, 2], [6, 2], [5, 1], [4, 1], [3, 1], [2, 1]];
+const TAB_OPEN = 34, TAB_BUFFER = 10, TAB_PINNED_MIN = 5;
+
+/** Where each tab goes: tracks from the left, the last `pinned` ones (returns, Main) always at the right end with at
+ *  least TAB_BUFFER between. With more tracks than fit even at 2 px, the ones around the selected track. */
+export function pickerTabs(count: number, pinned: number, index: number): { i: number; x: number; w: number }[] {
+  const n = count - pinned, room = R - L - TAB_BUFFER;
+  const size = ([w, gap]: [number, number]) => {
+    const pw = Math.max(w, TAB_PINNED_MIN);
+    return { w, gap, pw, right: pinned * (pw + gap) - gap };
+  };
+  const { w, gap, pw, right } = size(TABS.find((t) => {
+    const s = size(t);
+    return n * (t[0] + t[1]) - t[1] + s.right + TAB_OPEN - t[0] <= room;
+  }) ?? TABS[TABS.length - 1]);
+  const inTracks = index < n;
+  const free = room - right - (inTracks ? TAB_OPEN - w : TAB_OPEN - pw);
+  const shown = Math.max(0, Math.min(n, Math.floor((free + gap) / (w + gap))));
+  const first = Math.max(0, Math.min(n - shown, index - Math.floor(shown / 2)));
+  const out: { i: number; x: number; w: number }[] = [];
+  let x = L;
+  for (let i = first; i < first + shown; i++) {
+    const width = i === index ? TAB_OPEN : w;
+    out.push({ i, x, w: width });
+    x += width + gap;
+  }
+  x = R - right - (inTracks ? 0 : TAB_OPEN - pw);
+  for (let i = n; i < count; i++) {
+    const width = i === index ? TAB_OPEN : pw;
+    out.push({ i, x, w: width });
+    x += width + gap;
+  }
+  return out;
+}
+
 /** Every track as a coloured tab; the selected one opens into the card that carries its name. */
 function pickerSvg(m: DialModel): string {
-  const { colors, index, color, kind } = m.picker!;
-  const open = 34, gap = 3, tab = 13, n = Math.min(colors.length, 11);
-  const first = Math.max(0, Math.min(colors.length - n, index - Math.floor(n / 2)));
+  const { colors, pinned, index, color, kind } = m.picker!;
+  const n = colors.length - pinned, returns = pinned - 1;       // Main is the last one
   const ink = inkOn(color), p = [`<rect width="200" height="100" fill="#000"/>`];
-  let x = L;
-  for (let i = first; i < first + n; i++) {
+  const [label, place] = index < n ? [String(index + 1), `${index + 1} / ${n}`]
+    : index < n + returns ? [String.fromCharCode(65 + index - n), `${index - n + 1} / ${returns}`] : ["M", ""];
+  for (const { i, x, w } of pickerTabs(colors.length, pinned, index)) {
     if (i === index) {
-      p.push(`<path d="M${x} 30 V${T + 5} a5 5 0 0 1 5 -5 h${open - 10} a5 5 0 0 1 5 5 V30 Z" fill="${color}"/>`,
-        text(String(i + 1), x + open / 2, 16, 13, ink, "middle"));
-      x += open + gap;
+      p.push(`<path d="M${x} 30 V${T + 5} a5 5 0 0 1 5 -5 h${w - 10} a5 5 0 0 1 5 5 V30 Z" fill="${color}"/>`,
+        text(label, x + w / 2, 16, 13, ink, "middle"));
     } else {
-      p.push(`<rect x="${x}" y="${T + 5}" width="${tab}" height="10" rx="2" fill="${colors[i]}"/>`);
-      x += tab + gap;
+      p.push(`<rect x="${x}" y="${T + 5}" width="${w}" height="10" rx="${w > 6 ? 2 : w > 3 ? 1 : 0}" fill="${colors[i]}"/>`);
     }
   }
   p.push(`<rect x="${L}" y="22" width="${R - L}" height="${B - 22}" rx="${RAD}" fill="${color}"/>`);
   const size = fitSize(m.value, W, 27, 17);
   p.push(text(ellipsize(m.value, W, size), X0, 58, size, ink), bar(X0, 69, W, 1.5, ink),
-    text(kind, X0, 87, 13, ink), text(`${index + 1} / ${colors.length}`, X0 + W, 87, 13, ink, "end"));
+    text(kind, X0, 87, 13, ink), text(place, X0 + W, 87, 13, ink, "end"));
   return doc(200, 100, p);
 }
 

@@ -81,7 +81,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
         const sel = s.selected;
         if (!sel) return { title: "Track", value: "—", dim: true };
         const all = s.allTracks();
-        return { title: "Track", value: sel.name, picker: { colors: all.map((t) => liveColor(t.color)),
+        return { title: "Track", value: sel.name, picker: { colors: all.map((t) => liveColor(t.color)), pinned: s.returns.length + 1,
           index: Math.max(0, all.findIndex((t) => t.ref === sel.ref)), color: liveColor(sel.color),
           kind: sel.type === "midi" ? "MIDI" : sel.type === "master" ? "Main" : cap(sel.type) } };
       }

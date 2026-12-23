@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { VOLUME_TICKS } from "../src/logic/scale.js";
-import { dataUrl, dialSvg, esc, fitSize, keySvg, wrap } from "../src/render/svg.js";
+import { dataUrl, dialSvg, esc, fitSize, keySvg, pickerTabs, wrap } from "../src/render/svg.js";
 import { setTheme } from "../src/render/svg.js";
 import { GLYPHS } from "../src/render/glyphs.js";
 import { DEFAULT_THEME, parseTheme, themeNameIn } from "../src/render/theme.js";
@@ -68,4 +68,18 @@ test("timeline: the bar fills up to the playhead; the start triangle stays insid
   assert.match(at(50, 0), /<rect x="15\.0" y="78" width="85\.0" height="8" fill="#00d38d"/);
   assert.match(at(0, 0), /<path d="M20\.0 68 /);
   assert.match(at(0, 100), /<path d="M180\.0 68 /);
+});
+
+test("track picker: returns and Main always at the right end, a gap before them, tracks shrink to fit", () => {
+  for (const n of [1, 4, 8, 12, 17, 30, 45, 120]) for (const pinned of [1, 3, 7, 13]) for (let index = 0; index < n + pinned; index++) {
+    const at = `${n} tracks, ${pinned} pinned, ${index} selected`;
+    const tabs = pickerTabs(n + pinned, pinned, index), left = tabs.filter((t) => t.i < n), right = tabs.filter((t) => t.i >= n);
+    assert.equal(right.length, pinned, at);
+    assert.equal(right.at(-1)!.x + right.at(-1)!.w, 196, at);
+    assert.ok(tabs.some((t) => t.i === index), at);
+    assert.ok(tabs.every((t, k) => t.w >= 2 && (!k || t.x > tabs[k - 1].x + tabs[k - 1].w)), at);
+    if (left.length) assert.ok(left[0].x === 4 && right[0].x - left.at(-1)!.x - left.at(-1)!.w >= 10, at);
+    if (n <= 30 && pinned <= 7) assert.equal(left.length, n, at);
+  }
+  assert.equal(pickerTabs(5, 3, 0)[1].w, 13);
 });
