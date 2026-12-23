@@ -1,15 +1,17 @@
 /** Key actions: Transport, Command (multi-gesture), Track, Track-block navigation, Device, Bank, Loader. */
 import streamDeck, { action } from "@elgato/streamdeck";
-import { LiveAction, type Ctx, type Settings } from "./base.js";
+import { LiveAction, registry, type Ctx, type Settings } from "./base.js";
 import { Live } from "../live/live.js";
 import { commandFor, type Command } from "../live/commands.js";
 import type { Gesture } from "../logic/gestures.js";
+import type { DeviceInfo } from "../live/state.js";
 import { COLORS, type KeyModel } from "../render/svg.js";
 import { slotOf, kindOf } from "../logic/refs.js";
 import { canMove, rangeLabel } from "../logic/block.js";
 import { halves } from "../logic/params.js";
 import { compact } from "../logic/format.js";
-import { PROFILE } from "./track-edit.js";
+import { paged } from "../logic/catalog.js";
+import { openPage, PAGES, PROFILE } from "./track-edit.js";
 
 const OFFLINE: KeyModel = { title: "Live", dim: true };
 
@@ -129,10 +131,10 @@ export class TrackKey extends LiveAction<Settings & { fn?: TrackFn; track?: stri
         // second colour while its monitoring is set to In
         const input = canArm && Number(s.prop(ref, "current_monitoring_state") ?? 1) === 0;
         return kind === "master" ? { blank: true }
-          : { title: trackLabel(ref), lit: !muted, accent: input ? COLORS.alt : undefined, tint: COLORS.dim };
+          : { heading: muted ? "Muted" : "Activated", title: trackLabel(ref), lit: !muted, accent: input ? COLORS.alt : undefined, tint: COLORS.dim };
       }
       case "solo": return kind === "master" ? { blank: true }
-        : { title: "S", accent: COLORS.solo, lit: Number(s.prop(ref, "solo") ?? 0) === 1 };
+        : { heading: "Solo", title: "S", accent: COLORS.solo, lit: Number(s.prop(ref, "solo") ?? 0) === 1 };
       case "arm": return canArm ? { heading: "Arm", glyph: "record", accent: COLORS.rec, lit: Number(s.prop(ref, "arm") ?? 0) === 1 } : { blank: true };
       case "monitor": {
         if (!canArm) return { blank: true };
@@ -188,11 +190,25 @@ export class BlockNavKey extends LiveAction<Settings & { dir?: "left" | "right";
 
 // -------------------------------------------------------------------------------------------------
 type DeviceFn = "onoff" | "prev" | "next" | "move-left" | "move-right" | "slot" | "list-prev" | "list-next"
-  | "macros" | "plugin-window" | "hotswap" | "collapse" | "delete";
+  | "macros" | "plugin-window" | "hotswap" | "collapse" | "delete" | "open";
+
+/** Keys on the Track page that list the track's devices. */
+export const TRACK_DEVICES = 11;
+/** What Live calls it: a rack by its own name ("Bending Boom"), anything else by what it is. */
+const deviceKey = (d: DeviceInfo, lit: boolean): KeyModel =>
+  ({ title: compact(d.rack ? d.name : d.type, 22), lit, label: !d.active ? "Off" : d.rack ? "Rack" : "" });
 
 @action({ UUID: "io.github.livedeck.device" })
 export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: number }> {
   private fn(ctx: Ctx): DeviceFn { return (ctx.settings.fn as DeviceFn) ?? "onoff"; }
+
+  /** Page of the Track page's device list; another track starts at its first. */
+  private listed = { track: "", page: 0 };
+  private listSlot(ctx: Ctx) {
+    const d = this.live.state.devices;
+    if (this.listed.track !== d.trackRef) this.listed = { track: d.trackRef, page: 0 };
+    return paged(d.list.length, TRACK_DEVICES, this.listed.page)[Number(ctx.settings.slot ?? 0)] ?? null;
+  }
 
   override deviceSlot(ctx: Ctx): number | null {
     return this.fn(ctx) === "slot" ? Number(ctx.settings.slot ?? 0) : null;
@@ -215,7 +231,13 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         const i = s.devicePage * l.devicePageWidth + Number(ctx.settings.slot ?? 0);
         const dev = d.list[i];
         if (!dev) return { blank: true };
-        return { title: compact(dev.type, 22), lit: i === d.selected, label: dev.active ? "" : "Off" };
+        return deviceKey(dev, i === d.selected);
+      }
+      case "open": {
+        const slot = this.listSlot(ctx);
+        if (!slot) return { blank: true };
+        if ("go" in slot) return { glyph: slot.go < 0 ? "left" : "right", label: `${slot.to + 1}/${slot.of}` };
+        return deviceKey(d.list[slot.i], slot.i === d.selected);
       }
       case "list-prev": case "list-next": {
         const pages = Math.max(1, Math.ceil(d.list.length / l.devicePageWidth));
@@ -247,6 +269,14 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
       case "slot": {
         const i = s.devicePage * l.devicePageWidth + Number(ctx.settings.slot ?? 0);
         if (s.devices.list[i]) l.selectDevice(i);
+        break;
+      }
+      case "open": {
+        const slot = this.listSlot(ctx);
+        if (!slot) break;
+        if ("go" in slot) { this.listed.page = slot.to; registry.schedule(); break; }
+        l.selectDevice(slot.i);
+        openPage(ctx, PAGES.device);
         break;
       }
       case "list-prev": l.moveDevicePage(-1); break;

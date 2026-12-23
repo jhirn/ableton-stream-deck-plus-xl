@@ -1,7 +1,7 @@
 /** The Insert page: Insert Device opens it, its 36 keys show Live's devices and plug-ins (logic/catalog.ts). */
 import streamDeck, { action } from "@elgato/streamdeck";
 import { LiveAction, registry, type Ctx, type Settings } from "./base.js";
-import { PROFILE } from "./track-edit.js";
+import { openPage } from "./track-edit.js";
 import { canScan, readCatalog, scan } from "../live/catalog.js";
 import type { Live } from "../live/live.js";
 import { InsertView, type Cell, type Family } from "../logic/catalog.js";
@@ -52,10 +52,10 @@ export class InsertKey extends LiveAction<InsertSettings> {
     if (g !== "press") return;
     if (ctx.settings.fn !== "cell") {
       this.view.open(Number(ctx.settings.page ?? 0));
-      return this.go(ctx, INSERT_PAGE);
+      return openPage(ctx, INSERT_PAGE);
     }
     const c = this.cell(ctx);
-    if (c.kind === "up") this.go(ctx, this.view.host);
+    if (c.kind === "up") openPage(ctx, this.view.host);
     else if (c.kind === "item") this.live.load(c.item.path);
     else if (c.kind === "rescan") void this.rescan(ctx);
     else this.view.press(c);
@@ -74,10 +74,5 @@ export class InsertKey extends LiveAction<InsertSettings> {
     }
     this.scanning = false;
     registry.schedule();
-  }
-
-  private go(ctx: Ctx<InsertSettings>, page: number): void {
-    streamDeck.profiles.switchToProfile(ctx.action.device.id, PROFILE, page).catch((e: unknown) =>
-      this.live.log(`switchToProfile page ${page}: ${String(e)}`));
   }
 }

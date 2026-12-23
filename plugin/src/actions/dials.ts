@@ -86,9 +86,10 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
           kind: sel.type === "midi" ? "MIDI" : sel.type === "master" ? "Main" : cap(sel.type) } };
       }
       case "device": {
-        const d = s.devices.list[s.devices.selected];
-        return { title: "Device", icon: "device", owner: d ? `${s.devices.selected + 1}/${s.devices.list.length}` : "",
-          value: d ? compact(d.type, 16) : "No device", dim: !d };
+        const { list, selected } = s.devices, d = list[selected];
+        // Live has something selected on any track with devices: if not one of these, one inside a rack
+        return { title: "Device", icon: "device", owner: d ? `${selected + 1}/${list.length}` : "",
+          value: d ? compact(d.rack ? d.name : d.type, 16) : list.length ? "Inside a rack" : "No devices", dim: !d };
       }
       case "zoom":
         return { title: this.live.scroller.denied ? "Zoom" : "Scroll", icon: "zoom", value: ctx.local.vertical ? "Vertical" : "Horizontal",

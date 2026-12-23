@@ -42,7 +42,7 @@ override show on the deck as well.
 ### ⚡ Workflow in fewer moves
 
 - **Hot-Swap, device reordering, Rack macros and plug-in windows** each get a key.
-- **Six tracks at a time** with monitor, arm, mute and solo, and paging through the rest of the Set.
+- **Six tracks at a time** with activator, monitor, solo and arm, and paging through the rest of the Set.
 - **Colour and rename tracks from the deck,** with Live's palette and 32 ready-made names.
 - **Keys with layers.** Hold Undo for Undo History. Double-press an arrow to jump six tracks instead of one.
 

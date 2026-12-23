@@ -23,7 +23,7 @@ class Pages(unittest.TestCase):
     def test_mixer(self):
         doc = pages.build(pages.MIXER)
         k = what(doc)
-        self.assertEqual(k["3,0"], ("track", {"fn": "monitor", "track": "slot:3"}))
+        self.assertEqual([k[f"3,{r}"] for r in range(4)], [("track", {"fn": f, "track": "slot:3"}) for f in ("mute", "monitor", "solo", "arm")])
         self.assertEqual([k[p][1]["dir"] for p in ("7,2", "8,2")], ["left", "right"])
         self.assertEqual(what(doc, "Encoder")["2,0"],
                          ("mixer-dial", {"track": "slot:2", "controls": ["volume", "panning", "sends"]}))
@@ -46,7 +46,10 @@ class Pages(unittest.TestCase):
         self.assertEqual(k["2,0"], ("track-edit", {"fn": "rename-menu"}))
         self.assertEqual(k["1,1"], ("transport", {"fn": "freeze"}))
         self.assertEqual(k["6,1"], ("transport", {"fn": "back-to-arranger"}))
-        self.assertEqual(k["0,0"], ("track", {"fn": "monitor", "track": "selected"}))
+        self.assertEqual(k["0,0"], ("track", {"fn": "mute", "track": "selected"}))
+        listed = [k[f"{c},{r}"] for r in (2, 3) for c in range(1, 7)][:11]
+        self.assertEqual(listed, [("device", {"fn": "open", "slot": i}) for i in range(11)])
+        self.assertIn("TRACK_DEVICES = 11;", (keys.ROOT / "plugin/src/actions/keys.ts").read_text())
 
     def test_main(self):
         doc = pages.build(pages.MAIN)
@@ -63,7 +66,7 @@ class Pages(unittest.TestCase):
 
     def test_popup_pages_match_the_plugin(self):
         src = (keys.ROOT / "plugin/src/actions/track-edit.ts").read_text()
-        self.assertIn(f"{{ track: {pages.TRACK - 1}, color: {pages.COLOR - 1}, rename: {pages.RENAME - 1} }}", src)
+        self.assertIn(f"{{ device: {pages.DEVICE - 1}, track: {pages.TRACK - 1}, color: {pages.COLOR - 1}, rename: {pages.RENAME - 1} }}", src)
 
     def test_transport_in_the_same_place(self):
         top, side = ("4,0", "5,0", "6,0"), ("6,0", "6,1", "6,2")

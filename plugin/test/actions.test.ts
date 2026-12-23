@@ -198,7 +198,7 @@ test("device keys: type label, list slots, rack-aware macros key", () => {
   const k = new DeviceKey(live);
   assert.equal((k.render(ctx({ fn: "onoff" })) as any).title, "Operator");
   assert.equal((k.render(ctx({ fn: "macros" })) as any).title, "Group");
-  assert.equal((k.render(ctx({ fn: "slot", slot: 1 })) as any).title, "Instrument Rack");
+  assert.equal((k.render(ctx({ fn: "slot", slot: 1 })) as any).title, "Keys", "a rack by its own name");
   assert.equal((k.render(ctx({ fn: "slot", slot: 2 })) as any).blank, true);
   k.gesture(ctx({ fn: "slot", slot: 1 }), "press");
   assert.deepEqual(sent.at(-1), { address: "/live/ext/device/select", args: [1] });
@@ -363,4 +363,22 @@ test("touch and hold on a marker renames or deletes it through the window; cance
   push("/live/song/get/current_song_time", [f(9)]);
   assert.deepEqual(await run({ button: "ok", text: "x" }), []);
   assert.equal(await live.renameMarker(), false);
+});
+
+test("track page device list: opens a device, pages past eleven, starts over on another track", () => {
+  const { live, sent } = setup();
+  live.state.connected = true;
+  const fill = (n: number, trackRef: string) => { live.state.devices = { ...live.state.devices, trackRef, selected: 0,
+    list: Array.from({ length: n }, (_, i) => ({ type: `Dev ${i}`, name: "x", rack: false, active: i !== 1 })) }; };
+  const k = new DeviceKey(live), at = (slot: number) => ctx({ fn: "open", slot }), show = (i: number) => k.render(at(i)) as any;
+  fill(3, "t:0");
+  assert.deepEqual([show(0).lit, show(1).label, show(2).title, show(3).blank], [true, "Off", "Dev 2", true]);
+  k.gesture({ ...at(2), action: { device: { id: "deck" } } as never }, "press");
+  assert.deepEqual(sent.at(-1), { address: "/live/ext/device/select", args: [2] });
+  fill(14, "t:0");
+  assert.deepEqual([show(10).glyph, show(10).label], ["right", "2/2"]);
+  k.gesture(at(10), "press");
+  assert.deepEqual([show(0).glyph, show(1).title, show(4).title, show(5).blank], ["left", "Dev 10", "Dev 13", true]);
+  fill(14, "t:1");
+  assert.equal(show(0).title, "Dev 0");
 });

@@ -13,7 +13,15 @@ import { liveColor } from "../logic/format.js";
 /** Must be the profile's Name in manifest.json, folder included; Stream Deck ignores the switch otherwise. */
 export const PROFILE = "profiles/Live Deck";
 /** Default page indexes (0-based) in the Live Deck profile built by tools/build_profile.py. */
-export const PAGES = { track: 3, color: 6, rename: 7 };
+export const PAGES = { device: 2, track: 3, color: 6, rename: 7 };
+
+/** Shows a page of our profile on the key's deck (or on `deck`). */
+export function openPage(ctx: Ctx, page: number, deck?: string): void {
+  const failed = (e: unknown) => streamDeck.logger.warn(`switchToProfile ${PROFILE} page ${page}: ${String(e)}`);
+  try {
+    streamDeck.profiles.switchToProfile(deck ?? ctx.action.device.id, PROFILE, page).catch(failed);
+  } catch (e) { failed(e); }
+}
 
 type Fn = "color-menu" | "rename-menu" | "color" | "rename" | "back";
 interface EditSettings extends Settings {
@@ -84,11 +92,6 @@ export class TrackEditKey extends LiveAction<EditSettings> {
   private go(ctx: Ctx<EditSettings>, page: number): void {
     const name = ctx.settings.device;
     const target = name ? [...streamDeck.devices].find((d) => d.name === name) : undefined;
-    try {
-      streamDeck.profiles.switchToProfile(target?.id ?? ctx.action.device.id, PROFILE, page).catch((e: unknown) =>
-        streamDeck.logger.warn(`switchToProfile ${PROFILE} page ${page}: ${String(e)}`));
-    } catch (e) {
-      streamDeck.logger.warn(`switchToProfile ${PROFILE} page ${page}: ${String(e)}`);
-    }
+    openPage(ctx, page, target?.id);
   }
 }

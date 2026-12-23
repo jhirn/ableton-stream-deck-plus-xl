@@ -36,6 +36,10 @@ def mode_block(page, home=None):
     return keys
 
 
+# A track's state keys, top to bottom, wherever a column is a track
+STATE = ("mute", "monitor", "solo", "arm")
+
+
 def undo_redo():
     return {(7, 3): command("undo", long="undo-history"), (8, 3): transport("redo")}
 
@@ -60,7 +64,7 @@ def main_page():
 
 
 def mixer_page():
-    keys = {(c, r): track(fn, f"slot:{c}") for c in range(6) for r, fn in enumerate(("monitor", "arm", "mute", "solo"))}
+    keys = {(c, r): track(fn, f"slot:{c}") for c in range(6) for r, fn in enumerate(STATE)}
     keys.update(transport_keys())
     keys[(6, 3)] = goto(RETURNS, {"glyph": "returns", "title": "Returns"})
     keys[(7, 2)], keys[(8, 2)] = block_nav("left"), block_nav("right")       # press: one track, double or hold: six
@@ -68,7 +72,7 @@ def mixer_page():
 
 
 def returns_page():
-    keys = {(c, r): track(fn, f"r:{c}") for c in range(2) for r, fn in ((2, "mute"), (3, "solo"))}
+    keys = {(c, r): track(fn, f"r:{c}") for c in range(2) for r, fn in enumerate(STATE) if fn in ("mute", "solo")}
     keys.update(transport_keys())
     keys[(6, 3)] = goto(MIXER, {"glyph": "tracks", "title": "Tracks"})
     return keys, {(0, 0): mixer_dial("r:0", "volume", "panning"), (1, 0): mixer_dial("r:1", "volume", "panning"),
@@ -76,10 +80,14 @@ def returns_page():
 
 
 def track_page():
-    keys = {(0, r): track(fn, "selected") for r, fn in enumerate(("monitor", "arm", "mute", "solo"))}
+    """The selected track: its state (column 1), what can be done to it (rows 1-2), its devices (rows 3-4: a press opens
+    the Device page on that one)."""
+    keys = {(0, r): track(fn, "selected") for r, fn in enumerate(STATE)}
+    spots = [*((c, 2) for c in range(1, 7)), *((c, 3) for c in range(1, 6))]
+    keys.update({pos: device("open", slot=i) for i, pos in enumerate(spots)})
     keys.update({(1, 0): track_edit("color-menu"), (2, 0): track_edit("rename-menu"),
                  (6, 1): transport("back-to-arranger"),                       # lit while clips override the Arrangement
-                 (1, 1): transport("freeze"), (1, 3): transport("duplicate-track"), **transport_keys(top=True)})
+                 (1, 1): transport("freeze"), (2, 1): transport("duplicate-track"), **transport_keys(top=True)})
     dials = [song_dial("track"), *(mixer_dial("selected", c) for c in ("volume", "send:0", "send:1", "panning")),
              song_dial("device")]
     return keys, {(i, 0): d for i, d in enumerate(dials)}
