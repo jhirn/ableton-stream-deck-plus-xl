@@ -15,8 +15,10 @@ ObjC.import("Cocoa");
 ObjC.bindFunction("CGPreflightPostEventAccess", ["bool", []]);
 ObjC.bindFunction("AXIsProcessTrustedWithOptions", ["bool", ["id"]]);
 ObjC.bindFunction("CGEventCreateScrollWheelEvent2", ["void *", ["void *", "int", "unsigned int", "int", "int", "int"]]);
-// a CGPoint, as its two numbers: the bridge turns the struct into NaN, and Live ignores a scroll that is nowhere
+// Points as their two numbers: the bridge turns a CGPoint into NaN. The second call isn't in Apple's headers, but events
+// sent to one app don't get their place in the window from macOS, and Live ignores a scroll without it.
 ObjC.bindFunction("CGEventSetLocation", ["void", ["void *", "double", "double"]]);
+ObjC.bindFunction("CGEventSetWindowLocation", ["void", ["void *", "double", "double"]]);
 ObjC.bindFunction("CGEventSetIntegerValueField", ["void", ["void *", "int", "long long"]]);
 ObjC.bindFunction("CGEventPostToPid", ["void", ["int", "void *"]]);
 ObjC.bindFunction("CFRelease", ["void", ["void *"]]);
@@ -42,7 +44,7 @@ function target() {
     .filter((w) => w.kCGWindowOwnerPID === pid && w.kCGWindowLayer === 0).sort((a, b) => area(b) - area(a))[0];
   if (!w) return null;
   const b = w.kCGWindowBounds;
-  found = { pid, id: w.kCGWindowNumber, x: b.X + b.Width / 2, y: b.Y + Math.min(220, b.Height / 3) };
+  found = { pid, id: w.kCGWindowNumber, left: b.X, top: b.Y, x: b.X + b.Width / 2, y: b.Y + Math.min(220, b.Height / 3) };
   return found;
 }
 
@@ -51,6 +53,7 @@ function scroll(dx, dy) {
   if (!t) return;
   const e = $.CGEventCreateScrollWheelEvent2(null, 0, 2, -dy, -dx, 0);
   $.CGEventSetLocation(e, t.x, t.y);
+  $.CGEventSetWindowLocation(e, t.x - t.left, t.y - t.top);
   $.CGEventSetIntegerValueField(e, 51, t.id);          // the window it is for (91/92 don't stick on scroll events)
   $.CGEventPostToPid(t.pid, e);
   $.CFRelease(e);
