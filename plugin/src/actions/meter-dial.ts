@@ -4,12 +4,13 @@
  * Press: next view, and a new peak reading. Double-press: 0 dB ⇄ −inf.
  */
 import { action } from "@elgato/streamdeck";
+import { levelDelta } from "./dials.js";
 import { LiveAction, registry, type Ctx, type Settings } from "./base.js";
 import { Live } from "../live/live.js";
 import type { Gesture } from "../logic/gestures.js";
 import { levelsSvg, lufsSvg, stereoSvg, type DialModel, type MeterFrame } from "../render/svg.js";
 import { lufsLabel, MeterModel, meterViews, type MeterView } from "../logic/meter.js";
-import { liveColor, norm01, tickDelta } from "../logic/format.js";
+import { liveColor, norm01 } from "../logic/format.js";
 import { volumePos } from "../logic/scale.js";
 
 interface MeterSettings extends Settings {
@@ -71,7 +72,7 @@ export class MeterDial extends LiveAction<MeterSettings> {
   }
 
   override rotate(ctx: Ctx<MeterSettings>, ticks: number, pressed: boolean): void {
-    this.live.nudgeControl(this.ref(ctx), "volume", tickDelta(ticks, pressed));
+    this.live.nudgeControl(this.ref(ctx), "volume", levelDelta(ctx, ticks, pressed));
   }
 
   override gesture(ctx: Ctx<MeterSettings>, g: Gesture): void {

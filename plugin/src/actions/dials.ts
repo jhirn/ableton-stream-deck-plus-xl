@@ -36,7 +36,6 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
   }
 
   override hasDouble(ctx: Ctx): boolean { return this.fn(ctx) === "position" || this.fn(ctx) === "zoom"; }
-  override hasLong(ctx: Ctx): boolean { return this.fn(ctx) === "position" || this.fn(ctx) === "zoom"; }
 
   private timeline(playhead: number): DialModel["timeline"] {
     const { song, timeline: t } = this.live.state;
@@ -62,7 +61,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
         const at = t.locators.find((l) => Math.abs(l.time - head) < 1e-3)?.name;
         return { title: markers ? "Marker" : "Playhead", icon: "start-point", owner: at,
           value: barsBeats(head, num, den), aside: barsBeats(t.start, num, den),
-          timeline: this.timeline(head), dots: { count: 2, index: markers ? 1 : 0 } };
+          timeline: this.timeline(head) };
       }
       case "loop":
       {
@@ -89,7 +88,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
       case "zoom":
         return { title: this.live.scroller.denied ? "Zoom" : "Scroll", icon: "zoom", value: ctx.local.vertical ? "Vertical" : "Horizontal",
           hint: this.live.scroller.denied ? "Scroll needs permission"
-            : !ctx.local.vertical ? "Hold and turn: zoom" : ctx.local.all ? "Hold and turn: all tracks" : "Hold and turn: this track" };
+            : !ctx.local.vertical ? "Hold and turn: zoom" : ctx.local.one ? "Zoom: this track" : "Zoom: all tracks" };
       case "scroll":
         return { title: "Scroll", icon: "follow", value: "View", hint: "Hold: up and down" };
       case "tempo":
@@ -129,7 +128,7 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
         const axis = ctx.local.vertical ? "v" : "h";
         const refused = l.scroller.denied;                 // macOS doesn't let us scroll: zoom, as good as it gets
         if (refused && !pressed) l.scroller.askAgain();
-        if (pressed || refused) l.zoom(axis, ticks, axis === "v" && !!ctx.local.all);
+        if (pressed || refused) l.zoom(axis, ticks, axis === "v" && !ctx.local.one);
         else l.scroll(axis, ticks);
         break;
       }
@@ -141,12 +140,8 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
 
   override gesture(ctx: Ctx, g: Gesture): void {
     const l = this.live;
-    if (g === "double" && this.fn(ctx) === "position") void l.editMarker();
-    if (g === "long" && this.fn(ctx) === "position") l.startHere();
-    if (this.fn(ctx) === "zoom") {
-      if (g === "double") void l.fit(ctx.local.vertical ? "v" : "h");
-      if (g === "long" && ctx.local.vertical) ctx.local.all = !ctx.local.all;   // zoom this track ⇄ all tracks
-    }
+    if (g === "double" && this.fn(ctx) === "position") l.toggleMarker();
+    if (g === "double" && this.fn(ctx) === "zoom") void l.fit(ctx.local.vertical ? "v" : "h");
     if (g !== "press") return;
     switch (this.fn(ctx)) {
       case "position": ctx.local.markers = !ctx.local.markers; break;   // turn by the visible grid ⇄ from marker to marker
@@ -160,8 +155,22 @@ export class SongDial extends LiveAction<Settings & { fn?: SongFn }> {
     }
   }
 
-  override tap(ctx: Ctx): void {
-    this.gesture(ctx, "press");
+  /** Pressing changes what turning does; touching acts. Playhead: tap = start here, hold = rename the marker.
+   *  Scroll: tap = zoom all tracks or only this one (vertical), hold = fit. */
+  override tap(ctx: Ctx, hold: boolean): void {
+    const l = this.live;
+    switch (this.fn(ctx)) {
+      case "position":
+        if (hold) void l.renameMarker().then((on) => { if (!on && ctx.action.isDial()) void ctx.action.showAlert(); });
+        else l.startHere();
+        break;
+      case "zoom":
+        if (hold) void l.fit(ctx.local.vertical ? "v" : "h");
+        else if (ctx.local.vertical) ctx.local.one = !ctx.local.one;
+        registryRefresh();
+        break;
+      default: this.gesture(ctx, "press");
+    }
   }
 }
 
@@ -222,7 +231,6 @@ export class MixerDial extends LiveAction<MixerSettings> {
     const ref = this.ref(ctx);
     if (!ref) return { title: "—", value: "", dim: true };
     const c = this.control(ctx);
-    const list = this.controls(ctx);
     const v = s.mixerValue(ref, c);
     const color = liveColor(Number(s.prop(ref, "color") ?? -1), COLORS.line);
     // the selected track is named once, by the track picker; dials that stay on one track carry its name
@@ -237,15 +245,15 @@ export class MixerDial extends LiveAction<MixerSettings> {
       if (audio) peak = { label: peakLabel(snap.peak), over: snap.peak > 0 };
     }
     return {
-      title: controlLabel(c), owner: follows ? "" : s.trackName(ref), value: v ? v.display : "…",
+      title: follows && meter ? "Trk Vol" : controlLabel(c), owner: follows ? "" : s.trackName(ref), value: v ? v.display : "…",
       progress: meter ? volumePos(pos) : pos, bipolar: c === "panning", meter, peak,
       ticks: meter ? VOLUME_TICKS : c === "panning" ? PAN_TICKS : SEND_TICKS,
-      track: color, dots: { count: list.length, index: list.indexOf(c) },
+      track: color,
     };
   }
 
   override rotate(ctx: Ctx<MixerSettings>, ticks: number, pressed: boolean): void {
-    this.live.nudgeControl(this.ref(ctx), this.control(ctx), tickDelta(ticks, pressed));
+    this.live.nudgeControl(this.ref(ctx), this.control(ctx), levelDelta(ctx, ticks, pressed));
   }
 
   /** Press: next control. Double-press: unity ⇄ −inf (pan: centre). */
@@ -275,6 +283,11 @@ export class MixerDial extends LiveAction<MixerSettings> {
       ctx.local.lastTap = now;
     }
   }
+}
+
+/** Volume, pan and sends: faster turns move further; holding the dial stays fine. */
+export function levelDelta(ctx: Ctx<any>, ticks: number, fine: boolean): number {
+  return fine ? tickDelta(ticks, true) : tickDelta((ctx.local.accel ??= Accelerator.level()).steps(ticks), false);
 }
 
 /** A control change alters the listeners an instance needs. */
@@ -312,7 +325,7 @@ export class MainCueDial extends LiveAction {
   }
 
   override rotate(ctx: Ctx, ticks: number, pressed: boolean): void {
-    this.live.nudgeControl("m", this.target(ctx), tickDelta(ticks, pressed));
+    this.live.nudgeControl("m", this.target(ctx), levelDelta(ctx, ticks, pressed));
   }
 
   override gesture(ctx: Ctx, g: Gesture): void {

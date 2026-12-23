@@ -154,8 +154,6 @@ export interface DialModel {
   /** Scale under the bar. */
   ticks?: Tick[];
   dim?: boolean;
-  /** Which control in a cycle is active. */
-  dots?: { count: number; index: number };
   /** How to use it, small, at the bottom. */
   hint?: string;
   /** Setup instructions at the bottom. */
@@ -265,7 +263,9 @@ export function dialSvg(m: DialModel): string {
   if (m.track) {
     const named = !!m.owner, y = named ? 42 : 32;
     p.push(...(named ? head(m.owner!, "", m.track) : [card(), edge(m.track)]));
-    p.push(m.peak ? pill(X0, y - 13, m.peak.label, m.peak.over) : text(m.title, X0, y, 15, COLORS.dim), text(m.value, X0 + W, y, fitSize(m.value, 104, named ? 19 : 23, 12), fg, "end"));
+    if (m.peak) p.push(pill(named ? X0 : X0 + textWidth(m.title, 15) + 7, y - 13, m.peak.label, m.peak.over));
+    if (!m.peak || !named) p.push(text(m.title, X0, y, 15, COLORS.dim));
+    p.push(text(m.value, X0 + W, y, fitSize(m.value, m.peak && !named ? 66 : 104, named ? 19 : 23, 12), fg, "end"));
   } else {
     p.push(card());
     const x = m.icon ? X0 + 20 : X0, r = ellipsize(m.owner ?? "", 84, 13), rw = r ? textWidth(r, 13) : 0;
@@ -307,10 +307,6 @@ export function dialSvg(m: DialModel): string {
     }
     if (m.timeline) p.push(timelineSvg(m.timeline, 78));
     if (m.hint) p.push(text(m.hint, X0, 80, 13, COLORS.dim));
-  }
-  if (m.dots && m.dots.count > 1) {
-    const n = m.dots.count, gap = 9;
-    for (let i = 0; i < n; i++) p.push(`<rect x="${100 - ((n - 1) * gap) / 2 + i * gap - 2}" y="90" width="4" height="4" fill="${i === m.dots.index ? COLORS.on : COLORS.line}"/>`);
   }
   if (m.note) {
     const { lines, size } = wrap(m.note, W, 13, 2);

@@ -22,7 +22,7 @@ test("keys: title, lit and glyph variants are valid SVG", () => {
 });
 
 test("dials: value, bipolar, meter, rows", () => {
-  wellFormed(dialSvg({ title: "VOL", owner: "Bass", value: "-6.0 dB", progress: 0.7, meter: { level: [0.95, 0.4], hold: [1, 0.5] }, ticks: VOLUME_TICKS, dots: { count: 4, index: 1 } }));
+  wellFormed(dialSvg({ title: "VOL", owner: "Bass", value: "-6.0 dB", progress: 0.7, meter: { level: [0.95, 0.4], hold: [1, 0.5] }, ticks: VOLUME_TICKS }));
   wellFormed(dialSvg({ title: "PAN", value: "12L", progress: 0.3, bipolar: true }));
   wellFormed(dialSvg({ title: "Main", value: "", rows: [
     { label: "MAIN", value: "0.0 dB", progress: 0.85, active: true },

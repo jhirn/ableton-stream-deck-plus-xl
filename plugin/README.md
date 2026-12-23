@@ -17,6 +17,17 @@ state as it changes.
 - **Profile:** a ready-made "Live Deck" profile with Main, Mixer, Track, Device, Clips and Returns pages and
   INSERT DEVICE folders for Live's instruments and effects.
 
+The two busiest dials on the Main page. Pressing changes what turning does; touching the strip above the dial acts.
+
+| | Playhead | Scroll |
+|---|---|---|
+| Turn | Move (faster turns go further) | Scroll |
+| Hold and turn | Move by bars | Zoom |
+| Press | By grid / from marker to marker | Horizontal / vertical |
+| Double-press | Add a marker, or remove the one you're on | Fit the song, or all tracks |
+| Tap the strip | Start from here | Vertical: zoom all tracks / only this one |
+| Touch and hold | Rename the marker you're on | Fit, like a double press |
+
 Requirements: macOS 12+, Stream Deck 7.1+ (Stream Deck + XL), Ableton Live 11 or 12.
 
 ## Install

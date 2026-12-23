@@ -257,18 +257,24 @@ export class Live {
 
   ask = askMarkerName;
   private asking = false;
-  /** Stopped on a locator: a window to rename (or delete) it. Anywhere else: a new locator at the playhead. */
-  async editMarker(): Promise<void> {
+  /** Stopped on a locator: remove it. Anywhere else: a new one at the playhead. */
+  toggleMarker(): void {
+    this.osc.send("/live/ext/song/marker/toggle");
+  }
+
+  /** Stopped on a locator: a window to rename (or delete) it. False if there is none. */
+  async renameMarker(): Promise<boolean> {
     const { song, timeline } = this.state;
     const cue = song.is_playing ? undefined : timeline.locators.find((l) => Math.abs(l.time - (song.current_song_time ?? 0)) < 1e-3);
-    if (!cue) return this.osc.send("/live/ext/song/marker/toggle");
-    if (this.asking) return;
+    if (!cue) return false;
+    if (this.asking) return true;
     this.asking = true;
     try {
       const a = await this.ask(cue.name, this.log), time = { type: "f" as const, value: cue.time };
       if (a?.button === "delete") this.osc.send("/live/ext/song/marker/delete", time);
       else if (a?.text.trim()) this.osc.send("/live/ext/song/marker/rename", time, a.text.trim());
     } finally { this.asking = false; }
+    return true;
   }
 
   /** 0 dB ⇄ −inf for volume-like controls (a send's 0 dB is its maximum); centre for pan. */

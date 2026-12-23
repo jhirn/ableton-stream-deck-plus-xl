@@ -34,7 +34,7 @@ test("mixer dial: slot track, controls cycle through sends, nudge and unity", ()
   const m = d.render(c) as any;
   assert.equal(m.owner, "T4");
   assert.equal(m.value, "0.0 dB");
-  assert.deepEqual(m.dots, { count: 4, index: 0 });
+  assert.equal((d.render(ctx({ track: "selected" })) as any).title, "Trk Vol");
   d.gesture(c, "press"); d.gesture(c, "press");
   assert.equal((d.render(c) as any).title, "Send A");
   d.rotate(c, 2, false);
@@ -58,7 +58,7 @@ test("main/cue dial: press switches target, double toggles unity", () => {
   assert.ok(Math.abs((sent.at(-1)!.args[1] as number) - 0.85) < 1e-6);
 });
 
-test("song dial: playhead scrubs by the visible grid and never plays; press = markers, double = add/delete marker; tempo turns", () => {
+test("song dial: playhead scrubs by the visible grid and never plays; press = markers, double = add/remove marker, tap = start here; tempo turns", () => {
   const { live, sent, push } = setup();
   const d = new SongDial(live), c = ctx({ fn: "position" }), last = () => [sent.at(-1)!.address, ...sent.at(-1)!.args];
   const step = "/live/ext/song/start_point/step";
@@ -83,38 +83,39 @@ test("song dial: playhead scrubs by the visible grid and never plays; press = ma
   assert.deepEqual(m.timeline.markers, [4, 32]);
   assert.equal(m.title, "Marker");
   assert.equal(m.aside, "2.1.1");
-  d.gesture(c, "long");
+  d.tap(c, false);
   assert.deepEqual(last(), ["/live/ext/song/start_point/here"]);
   push("/live/song/get/tempo", [f(120)]);
   d.rotate(ctx({ fn: "tempo" }), 2, false);
   assert.deepEqual(last(), ["/live/song/set/tempo", 122]);
 });
 
-test("zoom dial: turn scrolls, hold and turn zooms; press = direction, long press = this or all tracks, double = fit", () => {
+test("zoom dial: turn scrolls, hold and turn zooms; press = direction, tap = all tracks or this one, double / touch and hold = fit", () => {
   const { live, sent } = setup();
   const scrolled: unknown[] = [], fits: string[] = [];
   live.scroller.scroll = (x, y) => { scrolled.push([Math.sign(x), Math.sign(y)]); };
   live.fit = async (a) => { fits.push(a); };
   const d = new SongDial(live), c = ctx({ fn: "zoom" });
   const args = () => sent.at(-1)!.args;
-  assert.ok(d.hasDouble(c) && d.hasLong(c));
+  assert.ok(d.hasDouble(c) && !d.hasLong(c));
   assert.equal((d.render(c) as any).value, "Horizontal");
   d.rotate(c, 1, false);
   assert.deepEqual(scrolled.at(-1), [1, 0]);
   d.rotate(c, 1, true);
   assert.deepEqual(args(), ["h", 1, 0]);
-  d.gesture(c, "long");                                        // nothing to choose in horizontal
+  d.tap(c, false);                                             // nothing to choose in horizontal
   d.gesture(c, "double");
   d.gesture(c, "press");
   assert.equal((d.render(c) as any).value, "Vertical");
   d.rotate(c, -2, false);
   assert.deepEqual(scrolled.at(-1), [0, -1]);
   d.rotate(c, 1, true);
-  assert.deepEqual(args(), ["v", 1, 0]);
-  d.gesture(c, "long");
+  assert.deepEqual(args(), ["v", 1, 1], "all tracks");
+  d.tap(c, false);
   d.rotate(c, -1, true);
-  assert.deepEqual(args(), ["v", -1, 1]);
-  d.gesture(c, "double");
+  assert.deepEqual(args(), ["v", -1, 0], "this track");
+  d.tap(c, false);
+  d.tap(c, true);
   assert.deepEqual(fits, ["h", "v"]);
   live.scroller.denied = true;                                 // macOS refuses scrolling: turning zooms
   live.scroller.askAgain = () => {};
@@ -326,15 +327,16 @@ test("device list: six to a page, paged with the arrow keys", () => {
   assert.ok(sent.at(-1)!.args.includes(7), "selects the eighth device");
 });
 
-test("double-press on a marker renames or deletes it through the window; cancel changes nothing", async () => {
+test("touch and hold on a marker renames or deletes it through the window; cancel or no marker changes nothing", async () => {
   const { live, sent, push } = setup();
   const f = (value: number) => ({ type: "f" as const, value });
   push("/live/ext/song/get/timeline", [f(4), f(64), "1", f(4)]);
   push("/live/song/get/current_song_time", [f(4)]);
-  const run = async (answer: any) => { sent.length = 0; live.ask = async () => answer; await live.editMarker(); return sent.map((m) => [m.address, ...m.args]); };
+  const run = async (answer: any) => { sent.length = 0; live.ask = async () => answer; await live.renameMarker(); return sent.map((m) => [m.address, ...m.args]); };
   assert.deepEqual(await run({ button: "ok", text: " Verse 2 " }), [["/live/ext/song/marker/rename", 4, "Verse 2"]]);
   assert.deepEqual(await run({ button: "delete", text: "1" }), [["/live/ext/song/marker/delete", 4]]);
   assert.deepEqual(await run(null), []);
   push("/live/song/get/current_song_time", [f(9)]);
-  assert.deepEqual(await run(null), [["/live/ext/song/marker/toggle"]]);
+  assert.deepEqual(await run({ button: "ok", text: "x" }), []);
+  assert.equal(await live.renameMarker(), false);
 });
