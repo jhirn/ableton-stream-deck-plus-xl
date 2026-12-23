@@ -379,7 +379,7 @@ test("track page device list: press selects, hold opens; pages past six, starts 
     list: Array.from({ length: n }, (_, i) => ({ type: `Dev ${i}`, name: "x", rack: false, active: i !== 1 })) }; };
   const k = new DeviceKey(live), at = (slot: number) => ctx({ fn: "open", slot }), show = (i: number) => k.render(at(i)) as any;
   fill(3, "t:0");
-  assert.deepEqual([show(0).lit, show(1).device.place, show(2).device.type, show(3).blank], [true, "2 Off", "Dev 2", true]);
+  assert.deepEqual([show(0).lit, show(0).off, show(1).off, show(1).lit, show(2).device.type, show(3).blank], [true, false, true, false, "Dev 2", true]);
   let opened = 0;
   const key = { ...at(2), action: { get device() { opened++; return { id: "deck" }; } } as never };
   k.gesture(key, "press");

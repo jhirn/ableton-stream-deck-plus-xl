@@ -197,8 +197,8 @@ const SHORT: Record<string, string> = { "Instrument Rack": "Inst Rack", "Audio E
   "Max Instrument": "Max Inst", "Max Audio Effect": "Max Effect", "Max MIDI Effect": "Max MIDI" };
 /** A device in three rows: "Inst Rack", its place on the track, "Bending Boom". Live names a device after its preset;
  *  until one is loaded that is just the type again. A plug-in's presets aren't Live's to know: "VST", 2, "AIR Delay Pro". */
-const deviceKey = (d: DeviceInfo, index: number, lit: boolean): KeyModel =>
-  ({ lit, device: { type: d.format ?? SHORT[d.type] ?? d.type, place: `${index + 1}${d.active ? "" : " Off"}`,
+const deviceKey = (d: DeviceInfo, index: number, selected: boolean): KeyModel =>
+  ({ lit: selected, off: !d.active, device: { type: d.format ?? SHORT[d.type] ?? d.type, place: String(index + 1),
     name: d.format || (d.name && d.name !== d.type) ? d.name : undefined } });
 
 @action({ UUID: "io.github.livedeck.device" })
@@ -229,7 +229,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
     const d = s.devices, cur = d.list[d.selected];
     switch (this.fn(ctx)) {
       case "onoff":
-        return cur ? deviceKey(cur, d.selected, cur.active) : { glyph: "power", dim: true };
+        return cur ? deviceKey(cur, d.selected, true) : { glyph: "power", dim: true };
       case "prev": return { glyph: "left", title: "Device", dim: d.selected <= 0 };
       case "next": return { glyph: "right", title: "Device", dim: d.selected < 0 || d.selected >= d.list.length - 1 };
       case "move-left": return { glyph: "move-left", dim: d.selected <= 0 };

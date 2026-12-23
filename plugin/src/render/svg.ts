@@ -59,8 +59,10 @@ export interface KeyModel {
   heading?: string;
   /** Second line (state, range, maker). */
   label?: string;
-  /** A device instead of icon and text: what it is, its place on the track (and "Off"), its preset or own name. */
+  /** A device instead of icon and text: what it is, its place on the track, its preset or own name. */
   device?: { type: string; place: string; name?: string };
+  /** Switched off: a black key, and `lit` is a ring instead of a fill. */
+  off?: boolean;
   /** Fill when lit (default: the theme's "on" colour). */
   accent?: string;
   lit?: boolean;
@@ -100,9 +102,18 @@ function raised(color: string, lit: boolean): string[] {
 }
 
 export function keySvg(m: KeyModel): string {
+  if (m.off) {
+    const ring = m.lit ? `<rect x="4" y="4" width="136" height="136" fill="none" stroke="${m.accent ?? COLORS.on}" stroke-width="8"/>` : "";
+    return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`, ...keyParts({ ...m, lit: false }).slice(1), ring]);
+  }
   if (m.blank) return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`]);
   if (m.invert) return doc(144, 144, [`<rect width="144" height="144" fill="#fff"/><rect x="5" y="5" width="134" height="134" fill="none" stroke="#000" stroke-width="3"/>`,
     ...(m.title ?? "").split(" ").map((w, i, all) => text(w, 72, 78 + (i - (all.length - 1) / 2) * 24, fitSize(w, 116, 19, 12), "#000", "middle"))]);
+  return doc(144, 144, keyParts(m));
+}
+
+/** The key's background, then what is on it. */
+function keyParts(m: KeyModel): string[] {
   const bg = m.lit ? m.accent ?? (m.wash ? COLORS.alt : COLORS.on) : COLORS.bg;
   const ink = m.dim ? COLORS.dim : m.lit ? inkOn(bg) : COLORS.text;
   const soft = m.lit ? ink : COLORS.dim;
@@ -140,7 +151,7 @@ export function keySvg(m: KeyModel): string {
   } else if (m.label) {
     small(m.label, 78, soft);
   }
-  return doc(144, 144, p);
+  return p;
 }
 
 // ---------------------------------------------------------------------------------------------
