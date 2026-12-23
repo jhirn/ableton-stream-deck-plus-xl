@@ -103,8 +103,8 @@ class Folders(unittest.TestCase):
         return docs, folders.build(docs, self.inventory, lambda key: key.upper(), **kw)
 
     def test_paging_shows_every_item_once(self):
-        self.assertEqual(folders.page_sizes(25), [25])
-        for n in (26, 60, 200):
+        self.assertEqual(folders.page_sizes(27), [27])
+        for n in (28, 60, 200):
             self.assertEqual(sum(folders.page_sizes(n)), n)
         _, layers = self.build()
         paths = [s["path"] for key in ("FOLDER:INSTRUMENTS", "FOLDER:INSTRUMENTS/P2", "FOLDER:INSTRUMENTS/P3")
@@ -124,6 +124,68 @@ class Folders(unittest.TestCase):
         _, layers = self.build()
         up = acts(layers["FOLDER:TRACK:FX"])["0,0"]["Actions"][0]["Actions"][0]
         self.assertEqual(up["Settings"]["PageIndex"], pages.TRACK)
+
+    def walk(self, layers, key):
+        """Every key of every list page below `key`, followed the way Stream Deck does: a second key that opens a folder
+        directly is dropped, and Up leads back to where the folder was opened."""
+        direct, broken = [], []
+        for name, doc in layers.items():
+            for pos, a in acts(doc).items():
+                if a["UUID"].endswith("openchild"):
+                    direct.append(opens(a))
+        self.assertEqual(len(direct), len(set(direct)), "one direct key per folder")
+
+        def press(stack, a):
+            stack = list(stack)
+            for x in (a["Actions"][0]["Actions"] if "Actions" in a else [a]):
+                if x["UUID"].endswith("backtoparent"):
+                    stack.pop()
+                elif x["UUID"].endswith("openchild"):
+                    stack.append(opens(x))
+                else:
+                    return None
+            return tuple(stack)
+        seen, todo = set(), [(key,)]
+        while todo:
+            stack = todo.pop()
+            if stack in seen or len(stack) > 5:
+                continue
+            seen.add(stack)
+            for pos, a in acts(layers[stack[-1]]).items():
+                to = press(stack, a) if a["UUID"].startswith(keys.SD) else None
+                if to is not None:
+                    self.assertTrue(to, f"{stack} {pos} leaves the family")
+                    todo.append(to)
+                    yield stack, pos, a, to
+
+    def test_filters_lead_where_they_say(self):
+        for i in range(60):
+            self.inventory["fx"]["EQ"].append({"name": f"W{i:02}", "vendor": "Waves", "path": f"X/W{i:02}"})
+        docs, layers = self.build()
+        base, n = "FOLDER:FX", 0
+        for stack, pos, a, to in self.walk(layers, base):
+            here, there = stack[-1].split("/P")[0], to[-1].split("/P")[0]
+            if pos == "7,0":
+                n += 1
+                self.assertEqual(there, base if "VENDOR" in here else f"{base}/VENDORS", (stack, to))
+            elif pos == "1,0" and here == f"{base}/EQ":                    # the lit filter: off
+                self.assertEqual(there, base)
+            elif pos[-1] == "0" and here.startswith(f"{base}/VENDOR/"):
+                self.assertTrue(there == f"{base}/VENDORS" or there.startswith(f"{base}/VENDOR/"), (stack, pos, to))
+        self.assertGreater(n, 5)
+
+    def test_vendors(self):
+        item = lambda v, n=1: [{"name": f"{v}{i}", "vendor": v} for i in range(n)]
+        merged = folders.by_vendor(item("Universal Audio (UADx)") + item("Universal Audio Sphere") + item("AIR"))
+        self.assertEqual({v: len(i) for v, i in merged.items()}, {"AIR": 1, "Universal Audio": 2})
+        many = folders.by_vendor([x for i in range(40) for x in item(f"V{i:02}", 2 if i > 30 else 1)])
+        self.assertEqual((len(many), list(many)[-1], sum(map(len, many.values()))), (27, "Others", 49))
+
+    def test_one_vendor_has_no_vendor_filter_and_published_has_no_rescan(self):
+        top = lambda layers, key: {p for p in acts(layers[key]) if p in ("7,0", "8,0")}
+        self.assertEqual(top(self.build()[1], "FOLDER:FX"), {"7,0", "8,0"})
+        self.assertEqual(top(self.build()[1], "FOLDER:MIDI"), {"8,0"})
+        self.assertEqual(top(self.build(native_only=True)[1], "FOLDER:FX"), set())
 
     def test_leaves_out_variants_apple_and_other_vendors_when_published(self):
         paths = lambda layers: {s["path"] for kind, s in what(layers["FOLDER:FX"]).values() if kind == "loader"}

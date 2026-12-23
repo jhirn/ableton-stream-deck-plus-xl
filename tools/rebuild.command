@@ -4,7 +4,8 @@
 cd "${0:A:h:h}" || exit 1
 python3 tools/install_profile.py --check || exit 1             # keys changed on the deck: stop before touching anything
 osascript -e 'quit app "Elgato Stream Deck"' >/dev/null 2>&1
-sleep 4                                                    # the scan needs the port our plugin uses
+for i in {1..20}; do pgrep -x "Stream Deck" >/dev/null || break; sleep 0.5; done     # the scan needs our plugin's port
+sleep 1
 python3 tools/inventory.py && python3 tools/build_profile.py && python3 tools/install_profile.py
 code=$?
 open -a "Elgato Stream Deck"

@@ -56,6 +56,7 @@ def _sd(kind, name, settings, model=None, plugin_name=None):
 
 
 def folder(layer, model=None):
+    """The key that opens a folder. Stream Deck keeps only one such key per folder: anywhere else use `link`."""
     return _sd("profile.openchild", "Create Folder", {"ProfileUUID": layer.lower()}, model)
 
 
@@ -68,9 +69,18 @@ def multi(children, model):
                 {"Name": "Multi Action", "UUID": f"{SD}.multiactions", "Version": "1.0"}, {}, picture(model), children)
 
 
+def link(layer, model, climb=0):
+    """Up `climb` folders, then into this one. Inside a multi action a folder may be opened from several keys."""
+    return multi([*(back() for _ in range(climb)), folder(layer)], model)
+
+
 def goto(page, model):
     """Go to a page (1-based). A multi action, because Stream Deck paints the page number on a bare Go to Page key."""
     return multi([_sd("page.goto", "Go to Page", {"PageIndex": page})], model)
+
+
+def open_file(path, model):
+    return _sd("system.open", "Open", {"path": f'"{path}"'}, model)
 
 
 def switch_profile(device_id, profile, model):

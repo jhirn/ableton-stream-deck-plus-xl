@@ -222,6 +222,12 @@ test("param dial follows the bank and half", () => {
   assert.equal(sent.at(-1)!.args[0], 7);
 });
 
+test("loader: says what it loads: the format, or Ableton for Live's own", () => {
+  const { live } = setup(), k = new LoaderKey(live);
+  const label = (path: string) => (k.render(ctx({ path })) as any).label;
+  assert.deepEqual(["Plugins/VST3/Waves/C6", "Instruments/Drift", "Drums/Drum Rack", "User Library/X.adv"].map(label), ["VST3", "Ableton", "Ableton", ""]);
+});
+
 test("loader: blank on track types it isn't for", () => {
   const { live, sent } = setup();
   const k = new LoaderKey(live);

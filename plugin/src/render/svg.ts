@@ -66,6 +66,10 @@ export interface KeyModel {
   raised?: boolean;
   /** Colour of the icon or text while not lit (e.g. the red Record dot). */
   tint?: string;
+  /** A filter: the key in a deep shade of the second colour, the full colour while lit. */
+  wash?: boolean;
+  /** A tool rather than something to load: black on white, small. */
+  invert?: boolean;
   /** Unavailable (nothing selected / not connected). */
   dim?: boolean;
   /** Blank key (context hides it). */
@@ -93,11 +97,14 @@ function raised(color: string, lit: boolean): string[] {
 
 export function keySvg(m: KeyModel): string {
   if (m.blank) return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`]);
-  const bg = m.lit ? m.accent ?? COLORS.on : COLORS.bg;
+  if (m.invert) return doc(144, 144, [`<rect width="144" height="144" fill="#fff"/><rect x="5" y="5" width="134" height="134" fill="none" stroke="#000" stroke-width="3"/>`,
+    ...(m.title ?? "").split(" ").map((w, i, all) => text(w, 72, 78 + (i - (all.length - 1) / 2) * 24, fitSize(w, 116, 19, 12), "#000", "middle"))]);
+  const bg = m.lit ? m.accent ?? (m.wash ? COLORS.alt : COLORS.on) : COLORS.bg;
   const ink = m.dim ? COLORS.dim : m.lit ? inkOn(bg) : COLORS.text;
   const soft = m.lit ? ink : COLORS.dim;
   const main = m.dim || m.lit ? ink : m.tint ?? ink;
   const p = m.raised ? raised(m.dim ? COLORS.dim : m.lit ? bg : m.tint ?? COLORS.text, !!m.lit) : [`<rect width="144" height="144" fill="${bg}"/>`];
+  if (m.wash && !m.lit) p.push(`<rect width="144" height="144" fill="${COLORS.alt}" fill-opacity="0.3"/>`);
   if (m.heading) p.push(text(m.heading, 72, 26, 16, soft, "middle"));
   const small = (s: string, y: number, c: string) => {
     const size = fitSize(s, 132, 17, 14);

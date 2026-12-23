@@ -286,6 +286,9 @@ export class BankKey extends LiveAction<Settings & { bank?: number }> {
 }
 
 // -------------------------------------------------------------------------------------------------
+/** Live's own devices: these places in its browser. */
+const BUILT_IN = new Set(["instruments", "drums", "audio effects", "midi effects"]);
+
 /** Loads a browser item (device, plug-in, preset) onto the selected track. */
 @action({ UUID: "io.github.livedeck.loader" })
 export class LoaderKey extends LiveAction<Settings & { path?: string; title?: string; onlyFor?: string }> {
@@ -302,7 +305,7 @@ export class LoaderKey extends LiveAction<Settings & { path?: string; title?: st
     const parts = path.split("/").filter(Boolean);
     const root = (parts[0] ?? "").toLowerCase();
     return { title: ctx.settings.title || parts[parts.length - 1] || "Load",
-      label: root === "plugins" ? (parts[1] ?? "") : "", dim: !this.live.state.connected };
+      label: root === "plugins" ? (parts[1] ?? "") : BUILT_IN.has(root) ? "Ableton" : "", dim: !this.live.state.connected };
   }
 
   override gesture(ctx: Ctx, g: Gesture): void {
