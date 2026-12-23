@@ -2,7 +2,7 @@
  * Scrolls Live's Arrangement. The Live API has no call for it, so this sends Live's window the same scroll events a
  * trackpad would: straight to Live, without moving the pointer or bringing Live forward. macOS wants a
  * permission for Stream Deck for that, also where the keystrokes (sent by System Events) work without it: Accessibility,
- * or from macOS 27.3 "System & App Protection Override". The first turn of the dial makes macOS ask for it.
+ * or from macOS 27.3 "System & App Protection Override", where Live alone is enough. The first turn makes macOS ask for it.
  *
  * One small script stays open while in use, so a turn of the dial doesn't wait for a program to start.
  */
@@ -13,8 +13,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 export const SCROLL_SCRIPT = `
 ObjC.import("Cocoa");
 ObjC.bindFunction("CGPreflightPostEventAccess", ["bool", []]);
-ObjC.bindFunction("CGRequestPostEventAccess", ["bool", []]);
-ObjC.bindFunction("AXIsProcessTrusted", ["bool", []]);
+ObjC.bindFunction("AXIsProcessTrustedWithOptions", ["bool", ["id"]]);
 ObjC.bindFunction("CGEventCreateScrollWheelEvent2", ["void *", ["void *", "int", "unsigned int", "int", "int", "int"]]);
 ObjC.bindFunction("CGEventSetLocation", ["void", ["void *", "CGPoint"]]);
 ObjC.bindFunction("CGEventSetIntegerValueField", ["void", ["void *", "int", "long long"]]);
@@ -22,13 +21,19 @@ ObjC.bindFunction("CGEventPostToPid", ["void", ["int", "void *"]]);
 ObjC.bindFunction("CFRelease", ["void", ["void *"]]);
 const say = (s) => $.NSFileHandle.fileHandleWithStandardOutput.writeData($(s + "\\n").dataUsingEncoding(4));
 
+// May we control Live? From macOS 27.3 this can be allowed for one app, and then sending events in general still counts
+// as refused. Before that the target is ignored: the answer is for all apps.
+const LIVE = "com.ableton.live";
+const forLive = (ask) => $.AXIsProcessTrustedWithOptions(
+  $({ AXTrustedCheckOptionTargetBundleIdentifier: LIVE, AXTrustedCheckOptionPrompt: ask }));
+
 // Live's largest window, and a point over the tracks: below the overview and ruler, between browser and track headers
 let found = null, at = 0;
 function target() {
   if (found && Date.now() - at < 2000) return found;
   at = Date.now();
   found = null;
-  const app = $.NSRunningApplication.runningApplicationsWithBundleIdentifier("com.ableton.live");
+  const app = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(LIVE);
   if (!app.count) return null;
   const pid = app.objectAtIndex(0).processIdentifier;
   const area = (w) => w.kCGWindowBounds.Width * w.kCGWindowBounds.Height;
@@ -61,9 +66,8 @@ function run() {
       const [x, y] = l.split(" ").map(Number);
       dx += x || 0; dy += y || 0;
     }
-    let ok = $.CGPreflightPostEventAccess();
-    if (!ok && !told && (dx || dy)) ok = $.CGRequestPostEventAccess();
-    if (!told) say(ok ? "ok" : "denied (send events: no, control apps: " + ($.AXIsProcessTrusted() ? "yes" : "no") + ")");
+    const any = $.CGPreflightPostEventAccess(), ok = any || forLive(!told && !!(dx || dy));
+    if (!told) say(ok ? "ok (" + (any ? "all apps" : "Live only") + ")" : "denied");
     told = true;
     if (ok && (dx || dy)) scroll(dx, dy);
   }
@@ -77,6 +81,7 @@ export class Scroller {
   /** macOS refused the last scroll. */
   denied = false;
   private child: ChildProcess | null = null;
+  private answer = "";
   private asked = 0;
   private idle: NodeJS.Timeout | undefined;
 
@@ -107,12 +112,13 @@ export class Scroller {
     const c = spawn("osascript", ["-l", "JavaScript", "-e", SCROLL_SCRIPT], { stdio: ["pipe", "pipe", "pipe"] });
     const gone = () => { if (this.child === c) this.child = null; };
     c.stdout?.on("data", (d) => {
-      const denied = String(d).includes("denied");
+      const answer = String(d).trim(), denied = answer.includes("denied");
       if (denied && this.child === c) this.stop();       // a new one asks again
-      if (denied === this.denied) return;
+      if (answer === this.answer) return;
+      this.answer = answer;
       this.denied = denied;
       this.asked = Date.now();
-      this.log(denied ? `scrolling needs a macOS permission for Stream Deck; the dial zooms instead: ${String(d).trim()}` : "scrolling allowed");
+      this.log(denied ? "scrolling needs a macOS permission for Stream Deck; the dial zooms instead" : `scrolling allowed: ${answer}`);
       this.changed();
     });
     c.stderr?.on("data", (d) => this.log(`scroll: ${String(d).trim()}`));
