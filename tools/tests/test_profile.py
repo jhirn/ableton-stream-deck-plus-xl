@@ -54,9 +54,10 @@ class Pages(unittest.TestCase):
     def test_main(self):
         doc = pages.build(pages.MAIN)
         k = what(doc)
-        self.assertEqual((k["0,0"][1], k["1,2"][1]), ({"fn": "link"}, {"fn": "midi-keyboard"}))
+        self.assertEqual((k["0,0"][1], k["0,2"][1], k["0,3"][1]), ({"fn": "link"}, {"fn": "automation-mode"}, {"fn": "midi-keyboard"}))
         self.assertEqual(k["7,3"], ("command", {"press": "undo", "long": "undo-history"}))
-        self.assertEqual(what(doc, "Encoder")["5,0"][0], "meter-dial")
+        d = what(doc, "Encoder")
+        self.assertEqual((d["1,0"][1]["fn"], d["4,0"][0], d["5,0"][0]), ("zoom", "mixer-dial", "meter-dial"))
 
     def test_popups(self):
         color, rename = what(pages.build(pages.COLOR)), what(pages.build(pages.RENAME))

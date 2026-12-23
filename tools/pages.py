@@ -46,13 +46,14 @@ def transport_keys(top=False):
 
 
 def main_page():
-    rows = [["link", "metronome"],
-            [None, None, None, "session-record", "loop", "punch-in", "punch-out"],
-            ["draw-mode", "midi-keyboard", "overdub", "follow", None, "automation-arm", "re-enable-automation"],
-            [None, None, "capture"]]
+    """One job per row: time and view, then (under the transport) loop and punch, automation, recording."""
+    rows = [["link", "metronome", "follow"],
+            [None, None, None, None, "loop", "punch-in", "punch-out"],
+            ["automation-mode", "draw-mode", "automation-arm", "re-enable-automation"],
+            ["midi-keyboard", "capture", "overdub", "session-record"]]
     keys = {(c, r): transport(fn) for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}
     keys.update(transport_keys(top=True))
-    dials = [song_dial("track"), mixer_dial("selected"), song_dial("position"), song_dial("loop"), song_dial("zoom"),
+    dials = [song_dial("track"), song_dial("zoom"), song_dial("position"), song_dial("loop"), mixer_dial("selected"),
              meter_dial("m")]
     return keys, {(i, 0): d for i, d in enumerate(dials)}
 

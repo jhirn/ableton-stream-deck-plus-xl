@@ -28,7 +28,8 @@ export class LiveState extends EventEmitter {
   /** Live's average CPU load, 0..1 (polled). */
   cpu = 0;
   /** Computer MIDI Keyboard on/off, read from Live's Options menu (polled); null = unknown. */
-  midiKeyboard: boolean | null = null;
+  /** Menu items with a checkmark (live.ts MENU_CHECKS): on, off, or null when unknown. */
+  checks: Record<string, boolean | null> = {};
   readonly palette = new Palette();
   /** The optional loudness device on the Main track (LUFS). */
   loudness = { present: false, name: "", momentary: null as number | null, short: null as number | null,

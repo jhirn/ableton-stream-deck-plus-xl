@@ -91,8 +91,8 @@ export const COMMANDS: Record<string, Command> = {
   flatten: { glyph: "flatten", label: "Flatten", dim: (s) => !frozen(s),
     run: (l) => void l.menu(["Flatten Track", "Flatten Tracks"]),
     needs: (l) => (l.state.selected ? [LiveClass.trackKey("is_frozen", l.state.selected.ref)] : []) },
-  "midi-keyboard": { glyph: "midi-keys", lit: (s) => s.midiKeyboard === true,
-    dim: (s) => s.midiKeyboard === null, run: (l) => void l.menu(["Computer MIDI Keyboard"]), poll: "midi-keyboard" },
+  "midi-keyboard": menuToggle("midi-keyboard", "Computer MIDI Keyboard", "midi-keys"),
+  "automation-mode": menuToggle("automation-mode", "Automation Mode", "automation-mode"),     // show/hide automation
 
   // song / view flags (extension)
   "draw-mode": flag("draw_mode", { glyph: "draw" }),
@@ -136,6 +136,11 @@ export const COMMANDS: Record<string, Command> = {
   "show-session": show("Session", { glyph: "session" }),
   "show-arranger": show("Arranger", { glyph: "arrangement" }),
 };
+
+/** A menu item with a checkmark (live.ts MENU_CHECKS); dim while its state can't be read. */
+function menuToggle(key: string, item: string, glyph: Glyph): Command {
+  return { glyph, lit: (s) => s.checks[key] === true, dim: (s) => s.checks[key] == null, run: (l) => void l.menu([item]), poll: key };
+}
 
 function frozen(s: LiveState): boolean {
   return !!s.selected && Number(s.prop(s.selected.ref, "is_frozen") ?? 0) === 1;

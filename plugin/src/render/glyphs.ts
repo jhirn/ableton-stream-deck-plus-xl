@@ -38,6 +38,7 @@ const G = {
   "midi-keys": (c, k) => keyboard(c, k),
   capture: (c) => line("M-23 -10 V-20 H-11 M11 -20 H23 V-10 M23 10 V20 H11 M-11 20 H-23 V10", c),
   "automation-arm": (c) => ring(-14, 14, 8.5, c, 4) + ring(14, -14, 8.5, c, 4) + line("M-8 8 L8 -8", c, 4),
+  "automation-mode": (c) => line("M-30 14 H-20 L-6 -13 L10 9 L20 -9 H30", c, 4) + dot(-20, 14, 6, c) + dot(-6, -13, 6, c) + dot(10, 9, 6, c) + dot(20, -9, 6, c),
   "re-enable-automation": (c) => line("M26 0 H-6", c) + fill("M-26 0 L-5 -13 V13 Z", c),
   "back-to-arranger": (c) => // clips in lanes, and an arrow back to them
     rect(-32, -20, 26, 9, c) + rect(-2, -20, 14, 9, c) + rect(-32, -5, 14, 9, c) + rect(-32, 10, 22, 9, c)

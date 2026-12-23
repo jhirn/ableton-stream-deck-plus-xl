@@ -18,6 +18,9 @@ export const SONG_METHODS = ["start_playing", "stop_playing", "continue_playing"
   "jump_to_prev_cue", "re_enable_automation", "capture_and_insert_scene", "create_audio_track",
   "create_midi_track", "duplicate_track"] as const;
 
+/** Settings Live only shows as a checkmark in its menus: poll name -> menu item. */
+const MENU_CHECKS: Record<string, string> = { "midi-keyboard": "Computer MIDI Keyboard", "automation-mode": "Automation Mode" };
+
 export class Live {
   readonly state = new LiveState();
   /** Desired track listeners: "prop|ref|extra" -> args. */
@@ -61,7 +64,7 @@ export class Live {
     osc.listen("/live/ext/loudness/start_listen");
   }
 
-  /** Things Live has no listener for, polled every 2 s only while a key shows them: "cpu", "midi-keyboard". */
+  /** Things Live has no listener for, polled every 2 s only while a key shows them: "cpu" and the MENU_CHECKS. */
   private pollTimer: NodeJS.Timeout | undefined;
   private polled = new Set<string>();
   setPolls(wanted: Set<string>): void {
@@ -79,21 +82,21 @@ export class Live {
   private poll(): void {
     if (!this.state.connected) return;
     if (this.polled.has("cpu")) this.osc.send("/live/application/get/average_process_usage");
-    if (this.polled.has("midi-keyboard")) void this.readMidiKeyboard();
+    for (const key of Object.keys(MENU_CHECKS)) if (this.polled.has(key)) void this.readCheck(key);
   }
 
-  async readMidiKeyboard(): Promise<void> {
-    const on = await menuChecked("Computer MIDI Keyboard");
-    if (on !== this.state.midiKeyboard) {
-      this.state.midiKeyboard = on;
-      this.state.changed("midiKeyboard");
+  private async readCheck(key: string): Promise<void> {
+    const on = await menuChecked(MENU_CHECKS[key]);
+    if (on !== this.state.checks[key]) {
+      this.state.checks[key] = on;
+      this.state.changed(key);
     }
   }
 
   /** Click one of Live's menu items (first name found). */
   async menu(names: string[]): Promise<boolean> {
     const ok = await clickMenu(names, this.log);
-    if (names.includes("Computer MIDI Keyboard")) setTimeout(() => void this.readMidiKeyboard(), 150);
+    for (const [key, item] of Object.entries(MENU_CHECKS)) if (names.includes(item)) setTimeout(() => void this.readCheck(key), 150);
     return ok;
   }
 
