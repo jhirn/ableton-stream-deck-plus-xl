@@ -15,7 +15,7 @@ state as it changes.
   Duplicate; Computer MIDI Keyboard with state. Any key can do different things
   on press, double-press and long-press.
 - **Profile:** a ready-made "Live Deck" profile with Main, Mixer, Track, Device, Clips and Returns pages, and an
-  Insert page the plugin draws itself: Live's devices and your plug-ins, filtered by type or vendor.
+  Insert page the plugin draws itself: Live's devices, your plug-ins and pack devices by type or vendor, racks by sound or type.
 
 The two busiest dials on the Main page. The strip above each dial takes touches too.
 

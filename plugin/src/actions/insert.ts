@@ -12,7 +12,7 @@ import type { Glyph, KeyModel } from "../render/svg.js";
 export const INSERT_PAGE = 8;
 const FAMILY: Record<Family, { glyph: Glyph; title: string }> = {
   instruments: { glyph: "instruments", title: "Instruments" }, fx: { glyph: "audio-effects", title: "Audio Effects" },
-  midi: { glyph: "midi-effects", title: "MIDI Effects" },
+  midi: { glyph: "midi-effects", title: "MIDI Effects" }, racks: { glyph: "rack", title: "Racks" },
 };
 
 interface InsertSettings extends Settings {
@@ -40,7 +40,7 @@ export class InsertKey extends LiveAction<InsertSettings> {
       case "up": return { glyph: "up" };
       case "rescan": return canScan() ? { invert: true, title: this.scanning ? "Scanning…" : "Rescan Plugins" } : { blank: true };
       case "family": return FAMILY[c.family];
-      case "mode": return { heading: "Filter", title: c.vendor ? "By Vendor" : "By Type" };
+      case "mode": return { heading: "Filter", title: { type: "By Type", vendor: "By Vendor", sound: "By Sound" }[c.by] };
       case "filter": return { title: c.name, wash: true, lit: c.lit };
       case "page": return { glyph: c.go < 0 ? "left" : "right", label: `${c.to + 1}/${c.of}`, wash: c.filters };
       case "item": return { title: c.item.name, label: c.item.format, image: c.item.icon, dim: !this.live.state.connected };
@@ -66,7 +66,7 @@ export class InsertKey extends LiveAction<InsertSettings> {
     this.scanning = true;
     try {
       await scan(this.live);
-      this.view.catalog = readCatalog((m) => this.live.log(m));
+      this.view.use(readCatalog((m) => this.live.log(m)));
       streamDeck.logger.info("plug-ins scanned");
     } catch (e) {
       this.live.log(`scan: ${String(e)}`);

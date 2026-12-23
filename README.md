@@ -19,6 +19,7 @@ The **Plugin Scanner** reads Live's own browser and builds your Insert pages for
 - **No duplicates.** Installed as VST3, VST2 and AU? You get one key, and it loads the VST3.
 - **Live's devices and yours, side by side.** Instruments, audio effects and MIDI effects, all in the same place.
 - **Filter by type or by maker.** One key switches between the two.
+- **Every rack, sorted by sound.** Bass, pads, drum kits, effect chains, from Live and all your packs in one place.
 - **New plug-ins? Press Rescan.** They're on the deck a moment later.
 - **Pictures, if you have them.** Point it at a folder of images and matching devices wear them.
 
@@ -112,8 +113,8 @@ install.
 
 ### Scan your plug-ins
 
-Insert Device starts out with Live's own devices. Press **Rescan Plugins** there, with Live open, to add your plug-ins,
-and again after installing or removing any.
+Insert Device starts out with Live's own devices. Press **Rescan Plugins** there, with Live open, to add your plug-ins, racks
+and pack devices, and again after installing or removing any.
 
 For pictures on the keys, put `{"icons": ["/path/to/a/folder"]}` in `tools/local.json` and rescan. An image named like the
 device ("Wavetable.png") becomes its key; the rest keep the drawn look. Only use images you may use: they stay on your Mac.

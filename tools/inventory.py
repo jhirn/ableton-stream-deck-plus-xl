@@ -1,8 +1,8 @@
 """Sort what Live's browser lists into the catalog the Insert page shows: by type, one format per plug-in, with pictures.
 The plugin runs this for Rescan Plugins (it asks Live for the list), so there is nothing to start by hand.
 
-  inventory.py --paths    browser paths as a JSON list on stdin -> ~/Library/Application Support/Live Deck/catalog.json
-  inventory.py --bundle   the catalog the plugin ships: Live's own devices out of yours, no pictures
+  inventory.py --paths    [path, source] pairs from Live's browser as JSON on stdin -> ~/Library/Application Support/Live Deck/catalog.json
+  inventory.py --bundle   the catalog the plugin ships: Live's own devices out of yours, no pictures or racks
 
 Pictures (optional): {"icons": ["<folder>", ...]} in tools/local.json (not in git). An image named like the device
 ("Wavetable.jpg") becomes its key. They are read where they are and only used on this Mac: such icons are rarely yours
@@ -56,7 +56,7 @@ KEYWORDS_INSTR = [   # checked in order, before the plugin's own category
 
 
 DROP = re.compile(r"(\(m\)|\(s\)|\bmono\b)", re.I)            # mono/stereo variants of the same plug-in
-FORMAT = {"vst3": "VST3", "vst2": "VST2", "au": "AU"}
+FORMAT = {"max": "Max for Live", "vst3": "VST3", "vst2": "VST2", "au": "AU"}
 
 
 def picture(source, tag, to):
@@ -123,8 +123,54 @@ def classify(name, subcats, is_instr):
     return "Utility & Other"
 
 
-def catalog(paths):
-    """{family: {type: [item]}}"""
+# devices whose name points the wrong way, or nowhere
+PLACE = {"Gated Delay": "Reverb & Delay", "Spectral Blur": "Reverb & Delay", "Re-Enveloper": "Dynamics", "CV Triggers": "Samplers & Drums",
+         "LFO": "Mod & Space", "Shaper": "Mod & Space", "Envelope Follower": "Mod & Space"}
+RACKS = {"Instruments/Instrument Rack": ("Instrument Racks", "Instrument"), "Drums": ("Drum Racks", "Drums"),
+         "Audio Effects/Audio Effect Rack": ("Audio Effect Racks", "Audio Effect"),
+         "MIDI Effects/MIDI Effect Rack": ("MIDI Effect Racks", "MIDI Effect")}
+
+
+def pack_devices(found):
+    """The devices Live lists next to its own: those of packs, and its own that the tables above don't place.
+    -> [(family, type, item)]"""
+    placed = {n for t in (NATIVE_FX, NATIVE_INSTR) for names in t.values() for n in names}
+    out = []
+    for path, source in found:
+        root, _, name = path.partition("/")
+        if root not in ("Instruments", "Audio Effects") or "/" in name or name in placed or re.search(r"\.(adv|adg|amxd)$", name):
+            continue
+        instr = root == "Instruments"
+        page = PLACE.get(name) or ("Samplers & Drums" if name.startswith("DS ") else classify(name, "", instr))
+        out.append(("instruments" if instr else "fx", page, device(name, path, source)))
+    return out
+
+
+def device(name, path, source):
+    own = source == "Built-in"
+    return {"name": name, "vendor": "Ableton" if own else source.split(" by ")[-1], "path": path,
+            "type": "live" if own else "max"}
+
+
+def racks(found):
+    """{kind: [rack]}: each once, with every sound category Live files it under."""
+    out = {kind: {} for kind, _ in RACKS.values()}
+    for path, source in found:
+        place, _, name = path.rpartition("/")
+        root, _, sound = (place, "", "") if place in RACKS else place.rpartition("/")
+        if root not in RACKS or not name.endswith(".adg"):
+            continue
+        kind, label = RACKS[root]
+        rack = out[kind].setdefault((name, source), {"name": name[:-4], "vendor": source, "path": path, "format": label, "sounds": []})
+        sound = "Drum Kits" if root == "Drums" else sound or "Other"
+        if sound not in rack["sounds"]:
+            rack["sounds"].append(sound)
+    return {kind: list(d.values()) for kind, d in out.items()}
+
+
+def catalog(found):
+    """[path, source] pairs -> {family: {type: [item]}}"""
+    paths = [p for p, _ in found]
     db = live_db("Live-plugins-*.db")
     meta = {}
     for sub, ven, name, dev in db.execute(
@@ -163,18 +209,22 @@ def catalog(paths):
                 instr[page].append({"name": n, "vendor": "Ableton", "path": p,
                                     "type": "drums" if p.startswith("Drums") else "instruments"})
 
+    for family, page, item in pack_devices(found):
+        (instr if family == "instruments" else fx)[page].append(item)
+
     for d in (fx, instr):
         for page in d:
             d[page] = sorted(d[page], key=lambda i: i["name"].lower())
 
-    midi = sorted(({"name": p.split("/")[1], "vendor": "Ableton", "path": p, "type": "midifx"}
-                   for p in paths if p.startswith("MIDI Effects/") and p.count("/") == 1
+    midi = sorted((device(p.split("/")[1], p, source)
+                   for p, source in found if p.startswith("MIDI Effects/") and p.count("/") == 1
                    and not re.search(r"\.(adv|adg|amxd)$", p)), key=lambda i: i["name"].lower())
     out = {"instruments": {p: instr.get(p, []) for p in INSTR_PAGES}, "fx": {p: fx.get(p, []) for p in FX_PAGES},
            "midi": {"MIDI Effects": midi}}
     keep = lambda i: not DROP.search(i["name"]) and i["vendor"] != "Apple"
-    return {fam: {t: [{"name": i["name"], "vendor": i["vendor"], "path": i["path"], "format": FORMAT.get(i["type"], "Ableton")}
+    devices = {fam: {t: [{"name": i["name"], "vendor": i["vendor"], "path": i["path"], "format": FORMAT.get(i["type"], "Ableton")}
                       for i in items if keep(i)] for t, items in types.items()} for fam, types in out.items()}
+    return {**devices, "racks": racks(found)}
 
 
 def save(path, cat):
@@ -188,13 +238,14 @@ def main():
     if sys.argv[1:] == ["--bundle"]:
         cat = json.loads((OUT / "catalog.json").read_text())
         save(SHIPPED, {fam: {t: [{k: v for k, v in i.items() if k != "icon"} for i in items if i["vendor"] == "Ableton"]
-                             for t, items in types.items()} for fam, types in cat.items()})
+                             for t, items in types.items()} for fam, types in cat.items() if fam != "racks"})
     elif sys.argv[1:] == ["--paths"]:
         cat = catalog(json.load(sys.stdin))
         local = ROOT / "tools/local.json"
         folders = json.loads(local.read_text()).get("icons", []) if local.exists() else []
         if folders:
-            add_pictures([i for types in cat.values() for items in types.values() for i in items], folders, OUT / "icons")
+            add_pictures([i for fam, types in cat.items() if fam != "racks" for items in types.values() for i in items],
+                         folders, OUT / "icons")
         save(OUT / "catalog.json", cat)
     else:
         sys.exit(__doc__)

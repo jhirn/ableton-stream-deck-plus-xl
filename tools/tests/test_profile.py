@@ -96,6 +96,19 @@ class Insert(unittest.TestCase):
         self.assertEqual((len(cells), cells["8,3"], cells["0,1"][1]["n"]), (36, ("insert", {"fn": "cell", "n": 35}), 9))
         self.assertIn(f"INSERT_PAGE = {pages.INSERT - 1};", (keys.ROOT / "plugin/src/actions/insert.ts").read_text())
 
+    def test_pack_devices_and_racks(self):
+        import inventory
+        found = [("Instruments/Operator", "Built-in"), ("Instruments/Granulator III", "Granulator III"),
+                 ("Audio Effects/Vector Delay", "Inspired by Nature by Dillon Bastan"), ("Audio Effects/x.adv", "Core Library"),
+                 ("Instruments/Instrument Rack/Bass/Sub.adg", "A"), ("Instruments/Instrument Rack/Pad/Sub.adg", "A"),
+                 ("Instruments/Instrument Rack/Pad/Loose.adv", "A"), ("Drums/505 Kit.adg", "Core Library")]
+        self.assertEqual([(f, t, i["name"], i["vendor"], i["type"]) for f, t, i in inventory.pack_devices(found)],
+                         [("instruments", "Synths", "Granulator III", "Granulator III", "max"),
+                          ("fx", "Reverb & Delay", "Vector Delay", "Dillon Bastan", "max")])
+        racks = inventory.racks(found)
+        self.assertEqual([(r["name"], r["sounds"]) for r in racks["Instrument Racks"]], [("Sub", ["Bass", "Pad"])])
+        self.assertEqual([(r["name"], r["sounds"]) for r in racks["Drum Racks"]], [("505 Kit", ["Drum Kits"])])
+
     def test_one_picture_per_device_by_name(self):
         import inventory
         with tempfile.TemporaryDirectory() as tmp:

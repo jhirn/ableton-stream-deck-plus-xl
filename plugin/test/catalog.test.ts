@@ -8,6 +8,7 @@ const catalog: Catalog = {
   instruments: { Synths: [item("Drift")] },
   fx: { Dynamics: [...many(40, "Waves"), item("Comp")], EQ: Array.from({ length: 9 }, (_, i) => item(`E${i}`, `Maker ${i}`)), Empty: [] },
   midi: { "MIDI Effects": [item("Arp")] },
+  racks: { "Instrument Racks": [{ ...item("Sub"), sounds: ["Bass", "Pad"] }, { ...item("Air"), sounds: ["Pad"] }], "Drum Racks": [{ ...item("505"), sounds: ["Drum Kits"] }] },
 };
 const top = (v: InsertView) => v.cells().slice(1, 7).map((c) => c.kind === "filter" ? c.name + (c.lit ? "*" : "") : c.kind === "page" ? (c.go > 0 ? ">" : "<") : "");
 const names = (v: InsertView) => v.cells().slice(9).flatMap((c) => (c.kind === "item" ? [c.item.name] : []));
@@ -36,7 +37,7 @@ test("insert page: families, then everything A-Z under the type filters", () => 
   const v = new InsertView(catalog);
   v.open(3);
   assert.equal(v.host, 3);
-  assert.deepEqual(v.cells().slice(1, 4).map((c) => c.kind === "family" && c.family), ["instruments", "fx", "midi"]);
+  assert.deepEqual(v.cells().slice(1, 5).map((c) => c.kind === "family" && c.family), ["instruments", "fx", "midi", "racks"]);
   v.show("fx");
   assert.deepEqual(top(v), ["Dynamics", "EQ", "", "", "", ""]);
   assert.equal(names(v)[0], "Comp");
@@ -70,4 +71,17 @@ test("insert page: nothing to filter, no filters; one maker's product lines are 
   v.show("midi");
   assert.deepEqual([top(v).join(""), v.cells()[7].kind], ["", "blank"]);
   assert.deepEqual(["Universal Audio (UADx)", "Universal Audio Sphere", "Yamaha Corporation", ""].map(maker), ["Universal Audio", "Universal Audio", "Yamaha", "Other"]);
+});
+
+test("insert page: racks by sound, each once in the whole list; by type on the toggle", () => {
+  const v = new InsertView(catalog);
+  v.show("racks");
+  assert.deepEqual([top(v).slice(0, 3), names(v)], [["Pad", "Bass", "Drum Kits"], ["505", "Air", "Sub"]]);
+  press(v, filter("Pad"));
+  assert.deepEqual(names(v), ["Air", "Sub"]);
+  press(v, (c) => c.kind === "mode");
+  assert.deepEqual(top(v).slice(0, 2), ["Instrument Racks", "Drum Racks"]);
+  v.use({ ...catalog, racks: {} });
+  v.open(0);
+  assert.equal(v.cells()[4].kind, "blank", "no racks, no key");
 });

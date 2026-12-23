@@ -1091,25 +1091,35 @@ class ExtHandler(AbletonOSCHandler):
         return (1, item.name)
 
     def browser_list(self, p):
-        """Stream every loadable item under a root: /live/ext/browser/item (root, path, name, is_device),
-        then /live/ext/browser/list_done (root, count). params: root name, [max depth]."""
-        root_name = str(p[0])
+        """Every loadable item under a place ("Plugins", "Instruments/Instrument Rack"), params: place, [max depth].
+        Streams /live/ext/browser/items (place, path, source, path, source, ...), many to a message so that thousands
+        arrive whole, then /live/ext/browser/list_done (place, count). source: "Built-in", or the pack it came with."""
+        place = str(p[0])
         depth = int(p[1]) if len(p) > 1 else 4
-        root = self.browser_root(root_name)
+        parts = U.split_path(place)
+        root = self.browser_root(parts[0]) if parts else None
+        root = U.walk(root, parts[1:]) if root is not None else None
         if root is None:
-            return (0, "unknown root")
-        count = [0]
+            self.send("/browser/list_done", [place, 0])
+            return
+        batch, count = [], 0
 
         def rec(item, path, d):
+            nonlocal batch, count
             for c in item.children:
                 cpath = path + "/" + c.name
                 if c.is_loadable:
-                    self.send("/browser/item", [root_name, cpath, c.name, int(bool(c.is_device))])
-                    count[0] += 1
+                    batch += [cpath, str(c.source)]
+                    count += 1
+                    if len(batch) >= 40:
+                        self.send("/browser/items", [place] + batch)
+                        batch = []
                 if d < depth and (c.is_folder or not c.is_loadable):
                     rec(c, cpath, d + 1)
-        rec(root, root_name, 1)
-        self.send("/browser/list_done", [root_name, count[0]])
+        rec(root, place, 1)
+        if batch:
+            self.send("/browser/items", [place] + batch)
+        self.send("/browser/list_done", [place, count])
 
     # --- Hot-Swap -----------------------------------------------------------------------------
     def push_hotswap(self):

@@ -20,6 +20,18 @@
     "format": "Ableton"
    },
    {
+    "name": "External Instrument",
+    "vendor": "Ableton",
+    "path": "Instruments/External Instrument",
+    "format": "Ableton"
+   },
+   {
+    "name": "Instrument Rack",
+    "vendor": "Ableton",
+    "path": "Instruments/Instrument Rack",
+    "format": "Ableton"
+   },
+   {
     "name": "Meld",
     "vendor": "Ableton",
     "path": "Instruments/Meld",
@@ -63,6 +75,54 @@
     "name": "Drum Sampler",
     "vendor": "Ableton",
     "path": "Instruments/Drum Sampler",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Clang",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Clang",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Clap",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Clap",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Cymbal",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Cymbal",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS FM",
+    "vendor": "Ableton",
+    "path": "Instruments/DS FM",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS HH",
+    "vendor": "Ableton",
+    "path": "Instruments/DS HH",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Kick",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Kick",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Snare",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Snare",
+    "format": "Ableton"
+   },
+   {
+    "name": "DS Tom",
+    "vendor": "Ableton",
+    "path": "Instruments/DS Tom",
     "format": "Ableton"
    },
    {
@@ -253,6 +313,12 @@
   ],
   "Mod & Space": [
    {
+    "name": "Auto Pan-Tremolo",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Auto Pan-Tremolo",
+    "format": "Ableton"
+   },
+   {
     "name": "Auto Shift",
     "vendor": "Ableton",
     "path": "Audio Effects/Auto Shift",
@@ -277,6 +343,18 @@
     "format": "Ableton"
    },
    {
+    "name": "Envelope Follower",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Envelope Follower",
+    "format": "Ableton"
+   },
+   {
+    "name": "LFO",
+    "vendor": "Ableton",
+    "path": "Audio Effects/LFO",
+    "format": "Ableton"
+   },
+   {
     "name": "Phaser-Flanger",
     "vendor": "Ableton",
     "path": "Audio Effects/Phaser-Flanger",
@@ -286,6 +364,12 @@
     "name": "Resonators",
     "vendor": "Ableton",
     "path": "Audio Effects/Resonators",
+    "format": "Ableton"
+   },
+   {
+    "name": "Shaper",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Shaper",
     "format": "Ableton"
    },
    {
@@ -318,6 +402,18 @@
     "name": "Align Delay",
     "vendor": "Ableton",
     "path": "Audio Effects/Align Delay",
+    "format": "Ableton"
+   },
+   {
+    "name": "Audio Effect Rack",
+    "vendor": "Ableton",
+    "path": "Audio Effects/Audio Effect Rack",
+    "format": "Ableton"
+   },
+   {
+    "name": "External Audio Effect",
+    "vendor": "Ableton",
+    "path": "Audio Effects/External Audio Effect",
     "format": "Ableton"
    },
    {
@@ -355,12 +451,6 @@
     "format": "Ableton"
    },
    {
-    "name": "Bouncy Notes",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Bouncy Notes",
-    "format": "Ableton"
-   },
-   {
     "name": "CC Control",
     "vendor": "Ableton",
     "path": "MIDI Effects/CC Control",
@@ -382,24 +472,6 @@
     "name": "Expression Control",
     "vendor": "Ableton",
     "path": "MIDI Effects/Expression Control",
-    "format": "Ableton"
-   },
-   {
-    "name": "Expressive Chords",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Expressive Chords",
-    "format": "Ableton"
-   },
-   {
-    "name": "Melodic Steps",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Melodic Steps",
-    "format": "Ableton"
-   },
-   {
-    "name": "Microtuner",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Microtuner",
     "format": "Ableton"
    },
    {
@@ -445,18 +517,6 @@
     "format": "Ableton"
    },
    {
-    "name": "Rhythmic Steps",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Rhythmic Steps",
-    "format": "Ableton"
-   },
-   {
-    "name": "Rotating Rhythm Generator",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Rotating Rhythm Generator",
-    "format": "Ableton"
-   },
-   {
     "name": "Scale",
     "vendor": "Ableton",
     "path": "MIDI Effects/Scale",
@@ -466,18 +526,6 @@
     "name": "Shaper MIDI",
     "vendor": "Ableton",
     "path": "MIDI Effects/Shaper MIDI",
-    "format": "Ableton"
-   },
-   {
-    "name": "SQ Sequencer",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/SQ Sequencer",
-    "format": "Ableton"
-   },
-   {
-    "name": "Step Arp",
-    "vendor": "Ableton",
-    "path": "MIDI Effects/Step Arp",
     "format": "Ableton"
    },
    {

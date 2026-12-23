@@ -86,7 +86,7 @@ Track references are strings: `t:<n>` (regular track n, 0-based), `r:<n>` (retur
 | `browser/toggle_hotswap` | | Hot-Swap the selected device on/off |
 | `browser/hotswap_step` | -1 / +1 | loads the previous/next preset of the target; push `browser/get/hotswap_item`: index, count, name |
 | `loudness/start_listen` | | push `loudness/get`: present, device name, momentary, short-term, integrated (LUFS) from a loudness device on Main ([loudness/README.md](loudness/README.md)) |
-| `browser/list` | root, [depth] | streams `browser/item` (root, path, name, is_device), then `browser/list_done` |
+| `browser/list` | root, [depth] | streams `browser/items` (root, then path, source, path, source, …), then `browser/list_done` (root, count). root may be a folder (`Instruments/Instrument Rack`) |
 
 Stock AbletonOSC already covers transport and song state (`/live/song/...`: is_playing, record_mode, loop,
 tempo, current_song_time, metronome, continue_playing, undo/redo, …). The plugin uses those directly.
