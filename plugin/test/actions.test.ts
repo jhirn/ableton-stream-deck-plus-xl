@@ -196,9 +196,9 @@ test("device keys: type label, list slots, rack-aware macros key", () => {
   const { live, sent, push } = setup();
   push("/live/ext/device/get/state", ["t:0", 0, 2, "Operator", "Lead", 0, 1, "Instrument Rack", "Keys", 1, 1, 0, 8, 0, 0]);
   const k = new DeviceKey(live);
-  assert.equal((k.render(ctx({ fn: "onoff" })) as any).title, "Operator");
+  assert.deepEqual((k.render(ctx({ fn: "onoff" })) as any).device, { type: "Operator", place: "1", name: "Lead" });
   assert.equal((k.render(ctx({ fn: "macros" })) as any).title, "Group");
-  assert.equal((k.render(ctx({ fn: "slot", slot: 1 })) as any).title, "Keys", "a rack by its own name");
+  assert.deepEqual((k.render(ctx({ fn: "slot", slot: 1 })) as any).device, { type: "Inst Rack", place: "2", name: "Keys" });
   assert.equal((k.render(ctx({ fn: "slot", slot: 2 })) as any).blank, true);
   k.gesture(ctx({ fn: "slot", slot: 1 }), "press");
   assert.deepEqual(sent.at(-1), { address: "/live/ext/device/select", args: [1] });
@@ -342,10 +342,10 @@ test("device list: six to a page, paged with the arrow keys", () => {
   live.state.devices.selected = 0;
   const k = new DeviceKey(live), slot = (i: number) => k.render(ctx({ fn: "slot", slot: i })) as any;
   const next = ctx({ fn: "list-next" }), prev = ctx({ fn: "list-prev" });
-  assert.equal(slot(5).title, "Dev 5");
+  assert.deepEqual(slot(5).device, { type: "Dev 5", place: "6", name: undefined }, "no preset: the name would repeat the type");
   assert.equal((k.render(prev) as any).dim, true);
   k.gesture(next, "press");
-  assert.deepEqual([slot(0).title, slot(1).title, slot(2).blank], ["Dev 6", "Dev 7", true]);
+  assert.deepEqual([slot(0).device.type, slot(1).device.type, slot(2).blank], ["Dev 6", "Dev 7", true]);
   assert.deepEqual([(k.render(next) as any).label, (k.render(next) as any).dim], ["2/2", true]);
   k.gesture(ctx({ fn: "slot", slot: 1 }), "press");
   assert.ok(sent.at(-1)!.args.includes(7), "selects the eighth device");
@@ -372,7 +372,7 @@ test("track page device list: press selects, hold opens; pages past six, starts 
     list: Array.from({ length: n }, (_, i) => ({ type: `Dev ${i}`, name: "x", rack: false, active: i !== 1 })) }; };
   const k = new DeviceKey(live), at = (slot: number) => ctx({ fn: "open", slot }), show = (i: number) => k.render(at(i)) as any;
   fill(3, "t:0");
-  assert.deepEqual([show(0).lit, show(1).label, show(2).title, show(3).blank], [true, "Off", "Dev 2", true]);
+  assert.deepEqual([show(0).lit, show(1).device.place, show(2).device.type, show(3).blank], [true, "2 Off", "Dev 2", true]);
   let opened = 0;
   const key = { ...at(2), action: { get device() { opened++; return { id: "deck" }; } } as never };
   k.gesture(key, "press");
@@ -382,7 +382,7 @@ test("track page device list: press selects, hold opens; pages past six, starts 
   fill(8, "t:0");
   assert.deepEqual([show(5).glyph, show(5).label, k.hasLong(at(4)), k.hasLong(at(5)), k.hasDouble(at(4))], ["right", "2/2", true, false, false]);
   k.gesture(at(5), "press");
-  assert.deepEqual([show(0).glyph, show(1).title, show(3).title, show(4).blank], ["left", "Dev 5", "Dev 7", true]);
+  assert.deepEqual([show(0).glyph, show(1).device.type, show(3).device.type, show(4).blank], ["left", "Dev 5", "Dev 7", true]);
   fill(8, "t:1");
-  assert.equal(show(0).title, "Dev 0");
+  assert.equal(show(0).device.type, "Dev 0");
 });

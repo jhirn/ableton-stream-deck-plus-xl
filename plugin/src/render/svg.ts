@@ -59,6 +59,8 @@ export interface KeyModel {
   heading?: string;
   /** Second line (state, range, maker). */
   label?: string;
+  /** A device instead of icon and text: what it is, its place on the track (and "Off"), its preset or own name. */
+  device?: { type: string; place: string; name?: string };
   /** Fill when lit (default: the theme's "on" colour). */
   accent?: string;
   lit?: boolean;
@@ -112,7 +114,17 @@ export function keySvg(m: KeyModel): string {
     const size = fitSize(s, 132, 17, 14);
     p.push(text(ellipsize(s, 132, size), 72, y, size, c, "middle"));
   };
-  if (m.glyph) {
+  if (m.device) {
+    const { type, place, name } = m.device;
+    // the type has the room to itself while there is no preset
+    const rows = (s: string, middle: number, max: number, c: string, lines: number) => {
+      const w = wrap(s, 128, max, lines), lh = w.size * 1.15;
+      w.lines.forEach((l, i) => p.push(text(ellipsize(l, 132, w.size), 72, middle + w.size * 0.35 + (i - (w.lines.length - 1) / 2) * lh, w.size, c, "middle")));
+    };
+    rows(type, name ? 21 : 38, name ? 17 : 22, name ? soft : main, name ? 1 : 2);
+    p.push(text(place, 72, name ? 68 : 112, 26, name ? main : soft, "middle"));
+    if (name) rows(name, 107, 20, main, 2);
+  } else if (m.glyph) {
     p.push(glyph(m.glyph, main, bg, 72, m.heading ? 80 : m.title || m.label ? 60 : m.raised ? (m.lit ? 72 : 67) : 72, m.raised ? 1.75 : 1));
     if (m.title) small(m.title, 122, ink);
     else if (m.label) small(m.label, 122, soft);

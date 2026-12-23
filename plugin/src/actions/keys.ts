@@ -9,7 +9,6 @@ import { COLORS, type KeyModel } from "../render/svg.js";
 import { slotOf, kindOf } from "../logic/refs.js";
 import { canMove, rangeLabel } from "../logic/block.js";
 import { halves } from "../logic/params.js";
-import { compact } from "../logic/format.js";
 import { paged } from "../logic/catalog.js";
 import { openPage, PAGES, PROFILE } from "./track-edit.js";
 
@@ -194,9 +193,13 @@ type DeviceFn = "onoff" | "prev" | "next" | "move-left" | "move-right" | "slot" 
 
 /** Keys on the Track page that list the track's devices. */
 export const TRACK_DEVICES = 6;
-/** What Live calls it: a rack by its own name ("Bending Boom"), anything else by what it is. */
-const deviceKey = (d: DeviceInfo, lit: boolean): KeyModel =>
-  ({ title: compact(d.rack ? d.name : d.type, 22), lit, label: !d.active ? "Off" : d.rack ? "Rack" : "" });
+const SHORT: Record<string, string> = { "Instrument Rack": "Inst Rack", "Audio Effect Rack": "Audio Rack", "MIDI Effect Rack": "MIDI Rack",
+  "Max Instrument": "Max Inst", "Max Audio Effect": "Max Effect", "Max MIDI Effect": "Max MIDI" };
+/** A device in three rows: "Inst Rack", its place on the track, "Bending Boom". Live names a device after its preset;
+ *  until one is loaded (and for plug-ins) that is just the type again. */
+const deviceKey = (d: DeviceInfo, index: number, lit: boolean): KeyModel =>
+  ({ lit, device: { type: SHORT[d.type] ?? d.type, place: `${index + 1}${d.active ? "" : " Off"}`,
+    name: d.name && d.name !== d.type ? d.name : undefined } });
 
 @action({ UUID: "io.github.livedeck.device" })
 export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: number }> {
@@ -226,7 +229,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
     const d = s.devices, cur = d.list[d.selected];
     switch (this.fn(ctx)) {
       case "onoff":
-        return cur ? { glyph: "power", title: cur.type, lit: cur.active } : { glyph: "power", dim: true };
+        return cur ? deviceKey(cur, d.selected, cur.active) : { glyph: "power", dim: true };
       case "prev": return { glyph: "left", title: "Device", dim: d.selected <= 0 };
       case "next": return { glyph: "right", title: "Device", dim: d.selected < 0 || d.selected >= d.list.length - 1 };
       case "move-left": return { glyph: "move-left", dim: d.selected <= 0 };
@@ -235,13 +238,13 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         const i = s.devicePage * l.devicePageWidth + Number(ctx.settings.slot ?? 0);
         const dev = d.list[i];
         if (!dev) return { blank: true };
-        return deviceKey(dev, i === d.selected);
+        return deviceKey(dev, i, i === d.selected);
       }
       case "open": {
         const slot = this.listSlot(ctx);
         if (!slot) return { blank: true };
         if ("go" in slot) return { glyph: slot.go < 0 ? "left" : "right", label: `${slot.to + 1}/${slot.of}` };
-        return deviceKey(d.list[slot.i], slot.i === d.selected);
+        return deviceKey(d.list[slot.i], slot.i, slot.i === d.selected);
       }
       case "list-prev": case "list-next": {
         const pages = Math.max(1, Math.ceil(d.list.length / l.devicePageWidth));
