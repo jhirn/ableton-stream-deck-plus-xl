@@ -101,10 +101,21 @@ function raised(color: string, lit: boolean): string[] {
   ];
 }
 
+/** A glowing ring, clear of the edge: the deck's keys are rounded and cover their corners. Layers instead of a blur
+ *  filter, which not every SVG renderer draws. */
+function glow(color: string): string {
+  const ring = (width: number, opacity: number) =>
+    `<rect x="9" y="9" width="126" height="126" rx="20" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
+  return Array.from({ length: 10 }, (_, i) => ring(28 - 2 * i, 0.03 + 0.008 * i)).join("") + ring(9, 1);
+}
+
 export function keySvg(m: KeyModel): string {
   if (m.off) {
-    const ring = m.lit ? `<rect x="4" y="4" width="136" height="136" fill="none" stroke="${m.accent ?? COLORS.on}" stroke-width="8"/>` : "";
-    return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`, ...keyParts({ ...m, lit: false }).slice(1), ring]);
+    const [, ...rest] = keyParts({ ...m, lit: false });
+    const black = `<rect width="144" height="144" fill="#000"/>`;
+    return doc(144, 144, m.lit
+      ? [black, glow(m.accent ?? COLORS.on), `<g transform="translate(15 15) scale(0.79)">`, ...rest, "</g>"]
+      : [black, ...rest]);
   }
   if (m.blank) return doc(144, 144, [`<rect width="144" height="144" fill="#000"/>`]);
   if (m.invert) return doc(144, 144, [`<rect width="144" height="144" fill="#fff"/><rect x="5" y="5" width="134" height="134" fill="none" stroke="#000" stroke-width="3"/>`,
