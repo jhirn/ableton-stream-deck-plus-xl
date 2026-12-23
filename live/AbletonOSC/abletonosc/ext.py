@@ -969,11 +969,9 @@ class ExtHandler(AbletonOSCHandler):
             d.view.is_collapsed = not d.view.is_collapsed
 
     def device_delete(self, p):
-        """Only a device on the track itself: the deck doesn't name one inside a rack, so it mustn't delete it."""
-        t, d = self.selected_track(), self.selected_device()
-        i = self.device_index(t, d) if d is not None else -1
-        if i >= 0:
-            t.delete_device(i)
+        """Off. In Live 12.4.17 a Track.delete_device from here left no step in the undo history: Undo didn't bring the
+        device back, and undoing past it to an older change of that device crashed Live ("Unknown receiver")."""
+        self.logger.warning("ext: deleting devices is off, it breaks Live's undo history")
 
     # -----------------------------------------------------------------------------------------
     # Parameter banks

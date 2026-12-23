@@ -26,14 +26,12 @@ class PluginFormat(Base):
 
 
 class DeleteDevice(Base):
-    def test_deletes_the_selected_device_but_never_for_one_inside_a_rack(self):
-        a, b, inner, gone = object(), object(), object(), []
-        track = types.SimpleNamespace(devices=[a, b], delete_device=gone.append)
-        self.h.selected_track = lambda: track
-        for d in (b, inner, None):
-            self.h.selected_device = lambda d=d: d
-            self.h.device_delete(())
-        self.assertEqual(gone, [1])
+    def test_never_deletes(self):
+        gone, d = [], object()
+        self.h.selected_track = lambda: types.SimpleNamespace(devices=[d], delete_device=gone.append)
+        self.h.selected_device = lambda: d
+        self.h.device_delete(())
+        self.assertEqual(gone, [])
 
 
 class Selection(Base):
