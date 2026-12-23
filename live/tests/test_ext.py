@@ -19,6 +19,14 @@ class Base(unittest.TestCase):
         return self.osc.last("/live/ext/view/get/selected_track")
 
 
+class PluginFormat(Base):
+    def test_format_comes_from_the_class_then_from_where_the_browser_lists_it(self):
+        self.h.vst_names = {"VST": {"Both", "Old"}, "VST3": {"Both", "New"}}
+        of = lambda cls, name="x": self.h.plugin_format(types.SimpleNamespace(class_name=cls, class_display_name=name))
+        self.assertEqual([of("Operator"), of("AuPluginDevice"), of("PluginDevice", "New"), of("PluginDevice", "Old"),
+                          of("PluginDevice", "Both"), of("PluginDevice", "Gone")], ["", "AU", "VST3", "VST2", "VST", "VST"])
+
+
 class Selection(Base):
     def test_new_track_is_reported_selected_even_when_live_notifies_mid_insert(self):
         self.osc.call("/live/ext/view/start_listen/selected_track")

@@ -5,7 +5,9 @@ import { parseBank, type Bank } from "../logic/params.js";
 import { Palette } from "../logic/palette.js";
 
 export interface MixerValue { value: number; min: number; max: number; display: string }
-export interface DeviceInfo { type: string; name: string; rack: boolean; active: boolean }
+export interface DeviceInfo { type: string; name: string; rack: boolean; active: boolean;
+  /** Plug-ins: "VST3", "AU" … */
+  format?: string }
 export interface SelectedTrack { ref: string; name: string; type: string; color: number; canArm: boolean; nSends: number }
 
 export const SONG_PROPS = [
@@ -126,6 +128,7 @@ export class LiveState extends EventEmitter {
           list.push({ type: String(a[o]), name: String(a[o + 1]), rack: Boolean(Number(a[o + 2])), active: Boolean(Number(a[o + 3])) });
         }
         const t = 3 + n * 4;
+        list.forEach((d, i) => { const f = a[t + 4 + i]; if (f) d.format = String(f); });
         const prevKey = `${this.devices.trackRef}|${this.devices.selected}`;
         this.devices = { trackRef: String(a[0]), selected: Number(a[1]), list, isPlugin: Boolean(Number(a[t])),
           macroCount: Number(a[t + 1] ?? 0), showingChains: Boolean(Number(a[t + 2])) };

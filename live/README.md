@@ -72,7 +72,7 @@ Track references are strings: `t:<n>` (regular track n, 0-based), `r:<n>` (retur
 | `track/duplicate` | ref | |
 | `song/create_track` | `midi` / `audio` / `return` | after the selected track, then selects it |
 | `track/get/info` | ref | ref, name, type (midi/audio/group/return/master), color, can_be_armed, n_sends |
-| `device/start_listen/state`, `device/get/state` | | push: track ref, selected index, count, (class_display_name, name, can_have_chains, is_active)×devices, is_plugin, visible_macro_count, showing_chains, hotswap_active |
+| `device/start_listen/state`, `device/get/state` | | push: track ref, selected index, count, (class_display_name, name, can_have_chains, is_active)×devices, is_plugin, visible_macro_count, showing_chains, hotswap_active, then plug-in format ("VST3", "VST2", "VST" when it could be either, "AU", or "")×devices |
 | `device/select` | index on the selected track | selects it and shows the device chain |
 | `device/select_delta` | delta | |
 | `device/toggle_active` | | flips "Device On" |

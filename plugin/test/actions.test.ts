@@ -209,6 +209,13 @@ test("device keys: type label, list slots, rack-aware macros key", () => {
   assert.deepEqual(sent.at(-1), { address: "/live/ext/device/start_listen/bank", args: [0] });
 });
 
+test("device keys: a plug-in shows its format over its name", () => {
+  const { live, push } = setup();
+  push("/live/ext/device/get/state", ["t:0", 0, 2, "AIR Delay Pro", "AIR Delay Pro", 0, 1, "Reverb", "Reverb", 0, 1, 1, 0, 0, 0, "VST3", ""]);
+  const k = new DeviceKey(live), show = (slot: number) => (k.render(ctx({ fn: "open", slot })) as any).device;
+  assert.deepEqual([show(0), show(1)], [{ type: "VST3", place: "1", name: "AIR Delay Pro" }, { type: "Reverb", place: "2", name: undefined }]);
+});
+
 test("param dial follows the bank and half", () => {
   const { live, sent, push } = setup();
   const p = (i: number) => [i, `P${i}`, 0.25, 0, 1, 0, `${i * 10}%`];

@@ -196,10 +196,10 @@ export const TRACK_DEVICES = 6;
 const SHORT: Record<string, string> = { "Instrument Rack": "Inst Rack", "Audio Effect Rack": "Audio Rack", "MIDI Effect Rack": "MIDI Rack",
   "Max Instrument": "Max Inst", "Max Audio Effect": "Max Effect", "Max MIDI Effect": "Max MIDI" };
 /** A device in three rows: "Inst Rack", its place on the track, "Bending Boom". Live names a device after its preset;
- *  until one is loaded (and for plug-ins) that is just the type again. */
+ *  until one is loaded that is just the type again. A plug-in's presets aren't Live's to know: "VST3", 2, "AIR Delay Pro". */
 const deviceKey = (d: DeviceInfo, index: number, lit: boolean): KeyModel =>
-  ({ lit, device: { type: SHORT[d.type] ?? d.type, place: `${index + 1}${d.active ? "" : " Off"}`,
-    name: d.name && d.name !== d.type ? d.name : undefined } });
+  ({ lit, device: { type: d.format ?? SHORT[d.type] ?? d.type, place: `${index + 1}${d.active ? "" : " Off"}`,
+    name: d.format || (d.name && d.name !== d.type) ? d.name : undefined } });
 
 @action({ UUID: "io.github.livedeck.device" })
 export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: number }> {
