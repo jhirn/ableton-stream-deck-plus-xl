@@ -55,14 +55,16 @@ def transport_keys(top=False):
 MAIN_TITLES = {"metronome": "Metronome", "follow": "Follow", "loop": "Loop", "punch-in": "Punch In",
                "punch-out": "Punch Out", "automation-mode": "Automation", "draw-mode": "Draw",
                "automation-arm": "Automation Arm", "re-enable-automation": "Re-Enable", "midi-keyboard": "MIDI Keys",
-               "capture": "Capture MIDI", "overdub": "Overdub", "session-record": "Session Rec"}
+               "capture": "Capture MIDI", "overdub": "Overdub", "session-record": "Session Rec",
+               "second-window": "Second Window", "display-zoom-in": "Zoom In", "display-zoom-out": "Zoom Out"}
 
 
 def main_page():
-    """One job per row: time and view, then (under the transport) loop and punch, automation, recording."""
+    """One job per row: time and view, then (under the transport) loop and punch, automation and Live's windows, recording."""
     rows = [["link", "metronome", "follow"],
             [None, None, None, None, "loop", "punch-in", "punch-out"],
-            ["automation-mode", "draw-mode", "automation-arm", "re-enable-automation"],
+            ["automation-mode", "draw-mode", "automation-arm", "re-enable-automation", None, None,
+             "second-window", "display-zoom-in", "display-zoom-out"],
             ["midi-keyboard", "capture", "overdub", "session-record"]]
     keys = {(c, r): transport(fn, **({"title": MAIN_TITLES[fn]} if fn in MAIN_TITLES else {}))
             for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}

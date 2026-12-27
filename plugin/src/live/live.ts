@@ -19,7 +19,8 @@ export const SONG_METHODS = ["start_playing", "stop_playing", "continue_playing"
   "create_midi_track", "duplicate_track"] as const;
 
 /** Settings Live only shows as a checkmark in its menus: poll name -> menu item. */
-const MENU_CHECKS: Record<string, string> = { "midi-keyboard": "Computer MIDI Keyboard", "automation-mode": "Automation Mode" };
+const MENU_CHECKS: Record<string, string> = { "midi-keyboard": "Computer MIDI Keyboard", "automation-mode": "Automation Mode",
+  "second-window": "Second Window" };
 
 export class Live {
   readonly state = new LiveState();

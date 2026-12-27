@@ -57,20 +57,20 @@ export function sendKeystroke(combo: string, log: (m: string) => void = () => {}
 // English menu names; same macOS permission as keystrokes.
 // ---------------------------------------------------------------------------------------------
 const LIVE_PROCESS = `first application process whose bundle identifier is "com.ableton.live"`;
-const asList = (names: string[]) => `{${names.map((n) => `"${n.replace(/["\\]/g, "\\$&")}"`).join(", ")}}`;
+const quoted = (n: string) => `"${n.replace(/["\\]/g, "\\$&")}"`;
+/** "Item", or "Submenu>Item" -> the menu item in the menu `mbi` holds. */
+const menuItem = (n: string) => n.split(">").reduce((at, part) => `menu item ${quoted(part)} of menu 1 of ${at}`, "mbi");
 
 /** Click the first of `names` found in any of Live's menus. */
 export function clickMenuScript(names: string[]): string {
   return `tell application id "com.ableton.live" to activate
 tell application "System Events" to tell (${LIVE_PROCESS})
-  repeat with n in ${asList(names)}
-    repeat with mbi in menu bar items of menu bar 1
-      try
-        click menu item (n as text) of menu 1 of mbi
-        return "ok"
-      end try
-    end repeat
-  end repeat
+${names.map((n) => `  repeat with mbi in menu bar items of menu bar 1
+    try
+      click ${menuItem(n)}
+      return "ok"
+    end try
+  end repeat`).join("\n")}
 end tell
 return "missing"`;
 }
@@ -80,7 +80,7 @@ export function menuCheckScript(name: string): string {
   return `tell application "System Events" to tell (${LIVE_PROCESS})
   repeat with mbi in menu bar items of menu bar 1
     try
-      set m to value of attribute "AXMenuItemMarkChar" of menu item ${asList([name]).slice(1, -1)} of menu 1 of mbi
+      set m to value of attribute "AXMenuItemMarkChar" of ${menuItem(name)}
       if m is missing value or m is "" then return "off"
       return "on"
     end try

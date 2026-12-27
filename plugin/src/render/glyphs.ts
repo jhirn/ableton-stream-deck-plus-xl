@@ -32,6 +32,8 @@ const G = {
   "punch-out": (c) => line("M-28 13 H-12 L12 -13 H28", c),
   metronome: (c) => ring(-15, 0, 10.5, c, 4) + dot(15, 0, 12.5, c),
   "start-point": (c) => rect(-20, -24, 4.5, 48, c) + fill("M-11 -20 L20 0 L-11 20 Z", c),
+  "zoom-in": (c) => ring(-5, -5, 18, c) + line("M8 8 L25 25", c, 6) + line("M-14 -5 H4 M-5 -14 V4", c, 4),
+  "zoom-out": (c) => ring(-5, -5, 18, c) + line("M8 8 L25 25", c, 6) + line("M-14 -5 H4", c, 4),
   zoom: (c) => ring(-6, -6, 16, c) + line("M6 6 L24 24", c, 6),
   follow: (c) => line("M-30 0 H-12", c) + fill("M-14 -11 L2 0 L-14 11 Z", c) + line("M9 0 H17 M23 0 H31", c),
   draw: (c) => fill("M-16 12 L-13 1 L9 -21 L18 -12 L-4 10 Z", c) + rect(-20, 18, 40, 4, c),
@@ -68,6 +70,8 @@ const G = {
   // devices and browser
   power: (c) => line("M-11 -13 a17.5 17.5 0 1 0 22 0 M0 -24 V-2", c),
   window: (c) => box(-26, -20, 52, 40, c) + rect(-26, -20, 52, 10, c),
+  windows: (c, k) => box(-28, -23, 40, 30, c) + rect(-28, -23, 40, 9, c)
+    + `<rect x="-12" y="-7" width="40" height="30" rx="2" fill="${k}" stroke="${c}" stroke-width="4.5"/>` + rect(-12, -7, 40, 9, c),
   "hot-swap": (c) => line("M-22 -2 a22 20 0 0 1 38 -12 M22 2 a22 20 0 0 1 -38 12", c) + fill("M22 -25 V-6 H4 Z", c) + fill("M-22 25 V6 H-4 Z", c),
   macros: (c) => [-17, 17].flatMap((x) => [-15, 17].map((y) =>
     line(`M${x - 7} ${y + 8} a11 11 0 1 1 14 0 M${x} ${y} L${x + 6} ${y - 7}`, c, 3.6))).join(""),

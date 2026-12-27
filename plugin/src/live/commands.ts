@@ -93,6 +93,9 @@ export const COMMANDS: Record<string, Command> = {
     needs: (l) => (l.state.selected ? [LiveClass.trackKey("is_frozen", l.state.selected.ref)] : []) },
   "midi-keyboard": menuToggle("midi-keyboard", "Computer MIDI Keyboard", "midi-keys"),
   "automation-mode": menuToggle("automation-mode", "Automation Mode", "automation-mode"),     // show/hide automation
+  "second-window": menuToggle("second-window", "Second Window", "windows"),
+  "display-zoom-in": { glyph: "zoom-in", run: (l) => void l.menu(["Zoom>Zoom In"]) },          // View > Zoom: all of Live's window
+  "display-zoom-out": { glyph: "zoom-out", run: (l) => void l.menu(["Zoom>Zoom Out"]) },
 
   // song / view flags (extension)
   "draw-mode": flag("draw_mode", { glyph: "draw" }),
