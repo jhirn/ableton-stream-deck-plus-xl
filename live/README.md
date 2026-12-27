@@ -72,12 +72,13 @@ Track references are strings: `t:<n>` (regular track n, 0-based), `r:<n>` (retur
 | `track/duplicate` | ref | |
 | `song/create_track` | `midi` / `audio` / `return` | after the selected track, then selects it |
 | `track/get/info` | ref | ref, name, type (midi/audio/group/return/master), color, can_be_armed, n_sends |
-| `device/start_listen/state`, `device/get/state` | | push: track ref, selected index, count, (class_display_name, name, can_have_chains, is_active)×devices, is_plugin, visible_macro_count, showing_chains, hotswap_active, then plug-in format ("VST", "AU" or "")×devices |
+| `device/start_listen/state`, `device/get/state` | | push: track ref, selected index, count, (class_display_name, name, can_have_chains, is_active)×devices, is_plugin, visible_macro_count, showing_chains, hotswap_active, then plug-in format ("VST", "AU" or "")×devices, then plug-in window open |
 | `device/select` | index on the selected track | selects it and shows the device chain |
 | `device/select_delta` | delta | |
 | `device/toggle_active` | | flips "Device On" |
 | `device/move` | -1 / +1 | `Song.move_device` within the chain |
-| `device/show_plugin_window` | | best effort (see limits) |
+| `device/toggle_editor` | | open or close the selected plug-in's window |
+| `device/wrap` | | the selected device into a new Rack. Answers `wrapped`, `shortcut` (instruments: see limits) or `none` |
 | `device/toggle_chains`, `device/collapse`, `device/delete` | | |
 | `device/start_listen/bank` | bank index | push `device/get/bank`: bank, n_banks, names×n_banks, (param index, name, value, min, max, is_quantized, display)×params; then `device/get/param`: index, value, display on every change. Resets to bank 0 when the selected device changes |
 | `device/param/nudge|set|reset` | param index, [delta or value] | |
@@ -96,12 +97,10 @@ when those aren't available, parameters are grouped in eights.
 
 ## Limits of Live's API
 
-- **Plug-in windows:** there is no call to open a plug-in's window. `device/show_plugin_window` selects and expands
-  the device and shows the device chain; the Stream Deck key then sends Live's ⌘⌥P shortcut (needs the
-  keystroke permission).
 - **Rack macro panel:** the API can't show or hide a Rack's macro panel. The rack-aware key shows/hides the Rack's
   chain list (`is_showing_chain_devices`) instead and puts the macros on the parameter dials.
-- **Wrap in Rack (Group):** no API; the key sends ⌘G.
+- **Wrap in Rack (Group):** effects are moved into a new Rack through the API. A track can't hold an empty Instrument Rack
+  next to its instrument, so for instruments the key sends Live's ⌘G, which also keeps their automation.
 - **Arrangement start marker:** the API can move it but not read it, so the extension keeps
   its own start point. Live also moves its marker along with a stopped playhead: Play on the deck (`song/play`) goes back to
   the start point, but Space in Live starts at the playhead.

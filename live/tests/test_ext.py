@@ -47,6 +47,60 @@ class DeleteDevice(Base):
         self.assertEqual(log, ["begin", "end"])
 
 
+class WrapDevice(Base):
+    def setUp(self):
+        super().setUp()
+        self.log = log = []
+        self.song.begin_undo_step = lambda: log.append("begin")
+        self.song.end_undo_step = lambda: log.append("end")
+        self.song.view.select_device = lambda d: log.append(("select", d))
+        view = types.SimpleNamespace(show_view=lambda v: None, focus_view=lambda v: log.append(("focus", v)))
+        sys.modules["Live"].Application.get_application = lambda: types.SimpleNamespace(view=view)
+        self.rack = types.SimpleNamespace(chains=[], insert_chain=lambda: self.rack.chains.append("chain"))
+        self.song.move_device = lambda d, to, at: log.append(("move", d, to, at))
+
+    def wrap(self, kind, inside=False):
+        d = types.SimpleNamespace(type=kind)
+        devices = [object()] if inside else [object(), d]
+        track = types.SimpleNamespace(devices=devices, delete_device=lambda i: self.log.append(("delete", i)),
+                                      insert_device=lambda name, i: self.log.append((name, i)) or self.rack)
+        self.h.selected_track, self.h.selected_device = lambda: track, lambda: d
+        return d, self.h.device_wrap(())
+
+    def test_an_effect_moves_into_a_new_rack_in_its_place_as_one_undo_step(self):
+        for kind, name in ((2, "Audio Effect Rack"), (4, "MIDI Effect Rack")):
+            self.log.clear(), self.rack.chains.clear()
+            d, answer = self.wrap(kind)
+            self.assertEqual(answer, ("wrapped",))
+            self.assertEqual(self.log, ["begin", (name, 1), ("move", d, "chain", 0), "end", ("select", self.rack)])
+
+    def test_an_instrument_is_left_to_lives_own_group_with_the_chain_focused(self):
+        d, answer = self.wrap(1)
+        self.assertEqual(answer, ("shortcut",))
+        self.assertEqual(self.log, [("select", d), ("focus", "Detail/DeviceChain")])
+
+    def test_nothing_for_a_device_inside_a_rack(self):
+        self.assertEqual((self.wrap(2, inside=True)[1], self.log), (("none",), []))
+
+    def test_no_empty_rack_stays_behind_when_live_refuses_the_move(self):
+        def refuse(*a):
+            raise RuntimeError
+        self.song.move_device = refuse
+        with self.assertRaises(RuntimeError):
+            self.wrap(2)
+        self.assertEqual(self.log, ["begin", ("Audio Effect Rack", 1), ("delete", 1), "end"])
+
+
+class PluginWindow(Base):
+    def test_toggles_the_window_and_ignores_lives_own_devices(self):
+        d = types.SimpleNamespace(is_editor_open=False)
+        self.h.selected_device = lambda: d
+        self.h.device_toggle_editor(())
+        self.assertTrue(d.is_editor_open)
+        self.h.selected_device = lambda: types.SimpleNamespace()
+        self.h.device_toggle_editor(())
+
+
 class Selection(Base):
     def test_new_track_is_reported_selected_even_when_live_notifies_mid_insert(self):
         self.osc.call("/live/ext/view/start_listen/selected_track")

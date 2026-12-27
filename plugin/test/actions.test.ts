@@ -424,15 +424,35 @@ test("device dial: press switches it on or off, double-press deletes the device 
   assert.equal(sent.length, n, "nothing named, nothing deleted");
 });
 
-test("Group focuses the device chain before the shortcut, which would otherwise act on the Arrangement", async () => {
-  const { live, sent } = setup();
-  const log: string[] = [];
-  live.keystroke = (name) => { log.push(`${name} after ${sent.at(-1)?.address}`); };
+test("Group: the script wraps the device; the shortcut only when it asks for it, once, after our own press", async () => {
+  const { live, sent, push } = setup();
+  const keys: string[] = [];
+  live.keystroke = (name) => { keys.push(name); };
   live.state.devices = { ...live.state.devices, trackRef: "t:0", selected: 0, list: [{ type: "Analog", name: "Analog", rack: false, active: true }] };
-  new DeviceKey(live).gesture(ctx({ fn: "macros" }), "press");
-  assert.deepEqual(log, []);
-  await new Promise((r) => setTimeout(r, 200));
-  assert.deepEqual(log, ["group after /live/ext/device/show_plugin_window"]);
+  const press = () => new DeviceKey(live).gesture(ctx({ fn: "macros" }), "press");
+  const answer = async (a: string) => { push("/live/ext/device/wrap", [a]); await new Promise((r) => setTimeout(r, 200)); };
+  await answer("shortcut");
+  assert.deepEqual(keys, [], "nobody pressed");
+  press();
+  assert.equal(sent.at(-1)!.address, "/live/ext/device/wrap");
+  await answer("wrapped");
+  assert.deepEqual(keys, []);
+  press();
+  await answer("shortcut");
+  await answer("shortcut");
+  assert.deepEqual(keys, ["group"]);
+});
+
+test("plug-in window key: opens or closes the window, and is lit while it is open", () => {
+  const { live, sent } = setup();
+  const k = new DeviceKey(live), c = ctx({ fn: "plugin-window" });
+  const state = (open: number) => live.state.apply("/live/ext/device/get/state", ["t:0", 0, 1, "Diva", "Diva", 0, 1, 1, 0, 0, 0, "VST", open]);
+  state(0);
+  assert.deepEqual([k.render(c).lit, k.render(c).dim], [false, false]);
+  state(1);
+  assert.equal(k.render(c).lit, true);
+  k.gesture(c, "press");
+  assert.equal(sent.at(-1)!.address, "/live/ext/device/toggle_editor");
 });
 
 test("zoom keys repeat while held, one at a time, and stop on release; other keys run once", async () => {

@@ -49,7 +49,7 @@ export class LiveState extends EventEmitter {
   props = new Map<string, number | string>();
   /** ref -> left and right output level, 0..1; not `audio`: a MIDI track's level, which isn't in dB. */
   meters = new Map<string, { l: number; r: number; audio: boolean }>();
-  devices = { trackRef: "", selected: -1, list: [] as DeviceInfo[], isPlugin: false, macroCount: 0, showingChains: false };
+  devices = { trackRef: "", selected: -1, list: [] as DeviceInfo[], isPlugin: false, editorOpen: false, macroCount: 0, showingChains: false };
   bank: Bank | null = null;
   half = 0;
   hotswap = { active: false, name: "", item: null as null | { index: number; count: number; name: string } };
@@ -130,7 +130,7 @@ export class LiveState extends EventEmitter {
         const t = 3 + n * 4;
         list.forEach((d, i) => { const f = a[t + 4 + i]; if (f) d.format = String(f); });
         const prevKey = `${this.devices.trackRef}|${this.devices.selected}`;
-        this.devices = { trackRef: String(a[0]), selected: Number(a[1]), list, isPlugin: Boolean(Number(a[t])),
+        this.devices = { trackRef: String(a[0]), selected: Number(a[1]), list, isPlugin: Boolean(Number(a[t])), editorOpen: Boolean(Number(a[t + 4 + n] ?? 0)),
           macroCount: Number(a[t + 1] ?? 0), showingChains: Boolean(Number(a[t + 2])) };
         this.hotswap.active = Boolean(Number(a[t + 3]));
         if (prevKey !== `${this.devices.trackRef}|${this.devices.selected}`) {

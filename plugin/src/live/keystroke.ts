@@ -1,5 +1,5 @@
 /**
- * Keystrokes into Live, for the few commands its API lacks (Undo History, plug-in windows, Group/Wrap in Rack,
+ * Keystrokes into Live, for the few commands its API lacks (Undo History, all plug-in windows, Group for instruments,
  * Take Lanes). Sent with AppleScript through System Events, so macOS asks once for Accessibility /
  * "System & App Protection Override" permission for Stream Deck.
  */

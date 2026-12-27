@@ -244,7 +244,8 @@ class ExtHandler(AbletonOSCHandler):
         add("/live/ext/device/select_delta", self.device_select_delta)
         add("/live/ext/device/toggle_active", self.device_toggle_active)
         add("/live/ext/device/move", self.device_move)
-        add("/live/ext/device/show_plugin_window", self.device_show_plugin_window)
+        add("/live/ext/device/toggle_editor", self.device_toggle_editor)
+        add("/live/ext/device/wrap", self.device_wrap)
         add("/live/ext/device/toggle_chains", self.device_toggle_chains)
         add("/live/ext/device/collapse", self.device_collapse)
         add("/live/ext/device/delete", self.device_delete)
@@ -863,7 +864,7 @@ class ExtHandler(AbletonOSCHandler):
         """/live/ext/device/get/state: track_ref, selected index (-1 = none), count, then per
         device: class_display_name, name, can_have_chains, is_active; then for the selected
         device: is_plugin, visible_macro_count, is_showing_chains, hotswap active; then every device's
-        plug-in format ("VST", "AU"; "" for Live's own)."""
+        plug-in format ("VST", "AU"; "" for Live's own); then whether the selected plug-in's window is open."""
         t = self.selected_track()
         if t is None:
             return
@@ -881,7 +882,8 @@ class ExtHandler(AbletonOSCHandler):
                     int(self.browser.hotswap_target is not None)]
         else:
             out += [0, 0, 0, int(self.browser.hotswap_target is not None)]
-        self.send("/device/get/state", out + [self.plugin_format(d) for d in devs])
+        self.send("/device/get/state", out + [self.plugin_format(d) for d in devs]
+                  + [int(bool(self.safe(lambda: sel.is_editor_open, False)))])
 
     @staticmethod
     def plugin_format(device):
@@ -895,6 +897,8 @@ class ExtHandler(AbletonOSCHandler):
             d = self.selected_device()
             if d is not None:
                 self.subs.add("dev:sel", d, "name", self.push_device_state)
+                if hasattr(d, "is_editor_open"):
+                    self.subs.add("dev:sel", d, "is_editor_open", self.push_device_state)
                 if self.safe(lambda: d.can_have_chains, False):
                     self.subs.add("dev:sel", d.view, "is_showing_chain_devices", self.push_device_state)
                     self.subs.add("dev:sel", d, "visible_macro_count", self.push_device_state)
@@ -962,17 +966,39 @@ class ExtHandler(AbletonOSCHandler):
                 self.song.move_device(d, t, target + 1)      # position counted before removal
         self.song.view.select_device(d)
 
-    def device_show_plugin_window(self, p):
-        """Best effort: Live's API has no 'open plug-in window'. Select the device, show the device
-        chain and expand the device; the plugin then sends Live's plug-in-window shortcut."""
+    def device_toggle_editor(self, p):
+        """Open or close the selected plug-in's window."""
         d = self.selected_device()
-        if d is None:
+        if d is not None and hasattr(d, "is_editor_open"):
+            d.is_editor_open = not d.is_editor_open
+
+    RACKS = {Live.Device.DeviceType.audio_effect: "Audio Effect Rack", Live.Device.DeviceType.midi_effect: "MIDI Effect Rack"}
+
+    def device_wrap(self, p):
+        """Put the selected device in a new Rack, as one undo step. Answers "wrapped", or "shortcut" when only Live's own
+        Group will do; the device chain has the focus then. That is so for instruments: a track can't hold the empty
+        Instrument Rack next to the instrument, and going through another track would lose the device's automation. Also
+        for Live before 12.3, which can't insert devices."""
+        t, d = self.selected_track(), self.selected_device()
+        i = self.device_index(t, d) if d is not None else -1
+        if i < 0:
             return ("none",)
-        self.song.view.select_device(d)
-        self.app.view.show_view("Detail/DeviceChain")
-        self.app.view.focus_view("Detail/DeviceChain")
-        self.safe(lambda: setattr(d.view, "is_collapsed", False))
-        return ("selected",)
+        rack = self.RACKS.get(d.type)
+        if rack is None or not hasattr(t, "insert_device"):
+            self.song.view.select_device(d)
+            self.app.view.show_view("Detail/DeviceChain")
+            self.app.view.focus_view("Detail/DeviceChain")
+            return ("shortcut",)
+        with self.undo_step():
+            r = t.insert_device(rack, i)
+            try:
+                r.insert_chain()
+                self.song.move_device(d, r.chains[0], 0)
+            except Exception:
+                t.delete_device(i)              # no empty Rack left behind
+                raise
+        self.song.view.select_device(r)
+        return ("wrapped",)
 
     def device_toggle_chains(self, p):
         d = self.selected_device()

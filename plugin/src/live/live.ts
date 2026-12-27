@@ -55,6 +55,7 @@ export class Live {
         this.state.changed("setup");
       }
     });
+    osc.on("/live/ext/device/wrap", (args: unknown[]) => this.wrapAnswer(String(args[0])));
     osc.on("connected", () => this.state.setConnected(true));
     osc.on("disconnected", () => this.state.setConnected(false));
     for (const p of SONG_PROPS) if (!ON_DEMAND_SONG_PROPS.has(p)) osc.listen(`/live/song/start_listen/${p}`);
@@ -307,7 +308,7 @@ export class Live {
   }
 
   // --- devices --------------------------------------------------------------------------------
-  device(cmd: "toggle_active" | "toggle_chains" | "collapse" | "delete" | "show_plugin_window"): void {
+  device(cmd: "toggle_active" | "toggle_chains" | "collapse" | "delete" | "toggle_editor"): void {
     this.osc.send(`/live/ext/device/${cmd}`);
   }
 
@@ -323,16 +324,17 @@ export class Live {
     this.osc.send("/live/ext/device/move", d);
   }
 
-  /** A shortcut for the selected device. Live's shortcuts act on what has the focus (⌘G in the Arrangement groups
-   *  tracks), so the script selects the device and focuses the device chain first. */
-  private deviceKeystroke(name: string): void {
-    this.device("show_plugin_window");
-    setTimeout(() => this.keystroke(name), 150);
+  private wrapAsked = 0;
+  /** Wrap in Rack. The script does it, or asks for Live's own Group (instruments) once the device chain has the focus. */
+  groupDevice(): void {
+    this.wrapAsked = Date.now();
+    this.osc.send("/live/ext/device/wrap");
   }
-
-  openPluginWindow(): void { this.deviceKeystroke("plugin-windows"); }
-  /** Wrap in Rack: Live's Group. */
-  groupDevice(): void { this.deviceKeystroke("group"); }
+  private wrapAnswer(answer: string): void {
+    const asked = Date.now() - this.wrapAsked < 2000;        // only for our own press, and only once
+    this.wrapAsked = 0;
+    if (asked && answer === "shortcut") setTimeout(() => this.keystroke("group"), 150);
+  }
 
   /** Bank key: select bank `b`; pressing the current bank again flips to its second half. */
   pressBank(b: number): void {

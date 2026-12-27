@@ -279,7 +279,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         return cur.rack
           ? { glyph: "macros", title: "Macros", lit: s.bank?.index === 0 }
           : { glyph: "rack", title: "Group" };
-      case "plugin-window": return { glyph: "window", dim: !d.isPlugin };
+      case "plugin-window": return { glyph: "window", dim: !d.isPlugin, lit: d.editorOpen };
       case "hotswap": return { glyph: "hot-swap", accent: COLORS.rec, lit: s.hotswap.active, dim: !cur };
       case "collapse": return { glyph: "collapse", dim: !cur };
       case "delete": return { glyph: "delete", dim: !cur };
@@ -316,7 +316,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
         else if (g === "long") l.device("toggle_chains");
         else l.pressBank(0);                              // macros on the parameter dials
         break;
-      case "plugin-window": l.openPluginWindow(); break;
+      case "plugin-window": l.device("toggle_editor"); break;
       case "hotswap": l.toggleHotswap(); break;
       case "collapse": l.device("collapse"); break;
       case "delete": l.device("delete"); break;
