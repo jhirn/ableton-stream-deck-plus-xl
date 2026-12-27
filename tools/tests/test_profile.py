@@ -60,7 +60,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(bare, {"play", "stop", "record", "link"})           # link is text already
         self.assertNotIn("title", what(pages.build(pages.TRACK))["7,3"][1])
         self.assertEqual(k["7,3"], ("command", {"press": "undo", "long": "undo-history", "title": "Undo"}))
-        self.assertEqual([k[f"{c},2"][1]["fn"] for c in (6, 7, 8)], ["second-window", "display-zoom-in", "display-zoom-out"])
+        self.assertEqual([k[f"{c},2"][1]["fn"] for c in (6, 7, 8)], ["second-window", "display-zoom-out", "display-zoom-in"])
         d = what(doc, "Encoder")
         self.assertEqual((d["1,0"][1]["fn"], d["4,0"][0], d["5,0"][0]), ("zoom", "mixer-dial", "meter-dial"))
 

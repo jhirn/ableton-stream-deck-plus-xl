@@ -77,9 +77,8 @@ test("keystrokes", () => {
   assert.throws(() => appleScriptFor("hyper+x"));
 });
 
-test("palette and menu scripts", async () => {
+test("palette", async () => {
   const { Palette, LIVE_PALETTE, luminance } = await import("../src/logic/palette.js");
-  const { clickMenuScript, menuCheckScript } = await import("../src/live/keystroke.js");
   assert.equal(LIVE_PALETTE.length, 70);
   const p = new Palette();
   assert.equal(p.rgb(0), 0xff94a6);
@@ -88,7 +87,4 @@ test("palette and menu scripts", async () => {
   assert.equal(p.indexOf(0xff95a6), 0);
   assert.equal(p.learn(99, 1), false);
   assert.ok(luminance(0xffffff) > 0.9 && luminance(0) === 0);
-  assert.match(clickMenuScript(["Freeze Track", "Unfreeze Track"]), /click menu item "Freeze Track" of menu 1 of mbi[^]*click menu item "Unfreeze Track" of menu 1 of mbi/);
-  assert.match(clickMenuScript(["Zoom>Zoom In"]), /click menu item "Zoom In" of menu 1 of menu item "Zoom" of menu 1 of mbi/);
-  assert.match(menuCheckScript("Computer MIDI Keyboard"), /menu item "Computer MIDI Keyboard"/);
 });

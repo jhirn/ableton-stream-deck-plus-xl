@@ -5,7 +5,7 @@ import { decode, encode } from "../src/osc/codec.js";
 import { OscClient, type Transport } from "../src/osc/client.js";
 import { Live } from "../src/live/live.js";
 import { MainCueDial, MixerDial, ParamDial, SongDial } from "../src/actions/dials.js";
-import { BlockNavKey, DeviceKey, TrackKey, LoaderKey } from "../src/actions/keys.js";
+import { BlockNavKey, DeviceKey, TrackKey, LoaderKey, TransportKey } from "../src/actions/keys.js";
 import type { Ctx } from "../src/actions/base.js";
 
 function setup() {
@@ -433,4 +433,30 @@ test("Group focuses the device chain before the shortcut, which would otherwise 
   assert.deepEqual(log, []);
   await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual(log, ["group after /live/ext/device/show_plugin_window"]);
+});
+
+test("zoom keys repeat while held, one at a time, and stop on release; other keys run once", async () => {
+  const { live } = setup();
+  live.menus.checked = async () => false;
+  let clicks = 0, running = 0, most = 0;
+  live.menu = async () => { clicks++; most = Math.max(most, ++running); await new Promise((r) => setTimeout(r, 20)); running--; return true; };
+  const k = new TransportKey(live);
+  const event = (id: string, fn: string) => ({ action: { id, isKey: () => true, isDial: () => false, setImage: async () => {}, setTitle: async () => {} }, payload: { settings: { fn } } }) as any;
+  const zoom = event("z", "display-zoom-in"), once = event("w", "second-window");
+  k.onWillAppear(zoom); k.onWillAppear(once);
+  k.onKeyDown(once);
+  await new Promise((r) => setTimeout(r, 600));
+  k.onKeyUp(once);
+  assert.equal(clicks, 1);
+  k.onKeyDown(zoom); k.onKeyUp(zoom);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(clicks, 2, "a tap is one step");
+  k.onKeyDown(zoom);
+  await new Promise((r) => setTimeout(r, 800));
+  k.onKeyUp(zoom);
+  const held = clicks;
+  assert.ok(held >= 5, String(held));
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(clicks <= held + 1 && most === 1);
+  k.onWillDisappear(zoom); k.onWillDisappear(once);
 });

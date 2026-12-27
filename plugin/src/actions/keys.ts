@@ -12,6 +12,9 @@ import { halves } from "../logic/params.js";
 import { paged } from "../logic/catalog.js";
 import { openPage, PAGES, PROFILE } from "./track-edit.js";
 
+const REPEAT_AFTER = 350, REPEAT_EVERY = 80, REPEAT_MAX = 10_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const OFFLINE: KeyModel = { title: "Live", dim: true };
 
 function commandKey(cmd: Command | null, live: Live, title?: string): KeyModel {
@@ -41,11 +44,30 @@ export class TransportKey extends LiveAction<Settings & { fn?: string; title?: s
   override onKeyDown(ev: Parameters<LiveAction["onKeyDown"]>[0]): void {
     // transport fires on key-down (no gesture wait) for tight timing
     const ctx = this.ctxs.get(ev.action.id);
-    if (ctx) this.safe(() => commandFor(ctx.settings.fn ?? "play")?.run(this.live));
+    const cmd = ctx && commandFor(ctx.settings.fn ?? "play");
+    if (!cmd) return;
+    if (cmd.repeat) void this.hold(ctx, cmd);
+    else this.safe(() => void cmd.run(this.live));
+  }
+
+  /** Run now, then again and again until the key is up (or gone, or the release got lost). */
+  private async hold(ctx: Ctx, cmd: Command): Promise<void> {
+    const mine = (ctx.local.held = {}), end = Date.now() + REPEAT_MAX;
+    try {
+      await cmd.run(this.live);
+      await sleep(REPEAT_AFTER);
+      while (ctx.local.held === mine && this.ctxs.has(ctx.id) && Date.now() < end) {
+        await cmd.run(this.live);
+        await sleep(REPEAT_EVERY);
+      }
+    } catch (e) {
+      streamDeck.logger.warn(`repeat: ${String(e)}`);
+    }
   }
 
   override onKeyUp(ev: Parameters<LiveAction["onKeyUp"]>[0]): void {
     const ctx = this.ctxs.get(ev.action.id);
+    if (ctx) ctx.local.held = undefined;
     const cmd = ctx && commandFor(ctx.settings.fn ?? "play");
     if (cmd?.release) this.safe(() => cmd.release!(this.live));
   }

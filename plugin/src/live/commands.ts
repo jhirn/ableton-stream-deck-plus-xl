@@ -21,7 +21,9 @@ interface Look {
 }
 
 export interface Command extends Look {
-  run(live: Live): void;
+  run(live: Live): void | Promise<unknown>;
+  /** Runs again while the key is held (each time once the last one is done). */
+  repeat?: boolean;
   /** Momentary commands also get the key release. */
   release?(live: Live): void;
   lit?(s: LiveState, live: Live): boolean;
@@ -94,8 +96,8 @@ export const COMMANDS: Record<string, Command> = {
   "midi-keyboard": menuToggle("midi-keyboard", "Computer MIDI Keyboard", "midi-keys"),
   "automation-mode": menuToggle("automation-mode", "Automation Mode", "automation-mode"),     // show/hide automation
   "second-window": menuToggle("second-window", "Second Window", "windows"),
-  "display-zoom-in": { glyph: "zoom-in", run: (l) => void l.menu(["Zoom>Zoom In"]) },          // View > Zoom: all of Live's window
-  "display-zoom-out": { glyph: "zoom-out", run: (l) => void l.menu(["Zoom>Zoom Out"]) },
+  "display-zoom-in": { glyph: "zoom-in", repeat: true, run: (l) => l.menu(["Zoom>Zoom In"]) },          // View > Zoom: all of Live's window
+  "display-zoom-out": { glyph: "zoom-out", repeat: true, run: (l) => l.menu(["Zoom>Zoom Out"]) },
 
   // song / view flags (extension)
   "draw-mode": flag("draw_mode", { glyph: "draw" }),

@@ -64,7 +64,7 @@ def main_page():
     rows = [["link", "metronome", "follow"],
             [None, None, None, None, "loop", "punch-in", "punch-out"],
             ["automation-mode", "draw-mode", "automation-arm", "re-enable-automation", None, None,
-             "second-window", "display-zoom-in", "display-zoom-out"],
+             "second-window", "display-zoom-out", "display-zoom-in"],
             ["midi-keyboard", "capture", "overdub", "session-record"]]
     keys = {(c, r): transport(fn, **({"title": MAIN_TITLES[fn]} if fn in MAIN_TITLES else {}))
             for r, row in enumerate(rows) for c, fn in enumerate(row) if fn}

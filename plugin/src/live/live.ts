@@ -9,7 +9,8 @@ import { halves } from "../logic/params.js";
 import { UNITY } from "../logic/format.js";
 import { askMarkerName } from "./ask.js";
 import { Scroller } from "./scroll.js";
-import { clickMenu, menuChecked, sendKeystroke } from "./keystroke.js";
+import { sendKeystroke } from "./keystroke.js";
+import { Menus } from "./menus.js";
 import { compareVersions } from "./installer.js";
 
 /** Song methods in stock AbletonOSC (/live/song/<name>). */
@@ -87,16 +88,17 @@ export class Live {
   }
 
   private async readCheck(key: string): Promise<void> {
-    const on = await menuChecked(MENU_CHECKS[key]);
+    const on = await this.menus.checked(MENU_CHECKS[key]);
     if (on !== this.state.checks[key]) {
       this.state.checks[key] = on;
       this.state.changed(key);
     }
   }
 
+  readonly menus = new Menus((m) => this.log(m));
   /** Click one of Live's menu items (first name found). */
   async menu(names: string[]): Promise<boolean> {
-    const ok = await clickMenu(names, this.log);
+    const ok = await this.menus.click(names);
     for (const [key, item] of Object.entries(MENU_CHECKS)) if (names.includes(item)) setTimeout(() => void this.readCheck(key), 150);
     return ok;
   }
@@ -399,7 +401,7 @@ export class Live {
     this.osc.send("/live/ext/view/focus", "Arranger");
     const key = axis === "h" ? "w" : "h";
     // while the computer keyboard plays notes, Live wants Shift with its single-letter shortcuts
-    this.keystroke((await menuChecked("Computer MIDI Keyboard")) ? `shift+${key}` : key);
+    this.keystroke((await this.menus.checked("Computer MIDI Keyboard")) ? `shift+${key}` : key);
   }
 
   keystroke(name: string): void {
