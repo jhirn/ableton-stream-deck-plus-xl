@@ -320,10 +320,16 @@ export class Live {
     this.osc.send("/live/ext/device/move", d);
   }
 
-  openPluginWindow(): void {
+  /** A shortcut for the selected device. Live's shortcuts act on what has the focus (⌘G in the Arrangement groups
+   *  tracks), so the script selects the device and focuses the device chain first. */
+  private deviceKeystroke(name: string): void {
     this.device("show_plugin_window");
-    setTimeout(() => this.keystroke("plugin-windows"), 150);
+    setTimeout(() => this.keystroke(name), 150);
   }
+
+  openPluginWindow(): void { this.deviceKeystroke("plugin-windows"); }
+  /** Wrap in Rack: Live's Group. */
+  groupDevice(): void { this.deviceKeystroke("group"); }
 
   /** Bank key: select bank `b`; pressing the current bank again flips to its second half. */
   pressBank(b: number): void {

@@ -290,7 +290,7 @@ export class DeviceKey extends LiveAction<Settings & { fn?: DeviceFn; slot?: num
       case "list-next": l.moveDevicePage(1); break;
       case "macros":
         if (!cur) break;
-        if (!cur.rack) l.keystroke("group");             // Wrap in Rack: Live's Group (⌘G)
+        if (!cur.rack) l.groupDevice();
         else if (g === "long") l.device("toggle_chains");
         else l.pressBank(0);                              // macros on the parameter dials
         break;

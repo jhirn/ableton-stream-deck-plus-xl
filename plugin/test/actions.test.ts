@@ -423,3 +423,14 @@ test("device dial: press switches it on or off, double-press deletes the device 
   d.gesture(c, "double");
   assert.equal(sent.length, n, "nothing named, nothing deleted");
 });
+
+test("Group focuses the device chain before the shortcut, which would otherwise act on the Arrangement", async () => {
+  const { live, sent } = setup();
+  const log: string[] = [];
+  live.keystroke = (name) => { log.push(`${name} after ${sent.at(-1)?.address}`); };
+  live.state.devices = { ...live.state.devices, trackRef: "t:0", selected: 0, list: [{ type: "Analog", name: "Analog", rack: false, active: true }] };
+  new DeviceKey(live).gesture(ctx({ fn: "macros" }), "press");
+  assert.deepEqual(log, []);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual(log, ["group after /live/ext/device/show_plugin_window"]);
+});
